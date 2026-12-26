@@ -2,13 +2,13 @@
 
 A free, local macOS utility for a 15-inch MacBook Air with damage along the left and bottom of its 2880 × 1864 panel. Calibrate a healthy rectangle and try a temporary Retina desktop inside it. The app opens in calibration mode every time.
 
-**Experimental.** The Mac has passed calibration and dry recovery checks. A live virtual desktop still needs a user-confirmed trial. Save your work first. **Control + Option + Command + S** stops the trial. Keep **Stop ScreenSalvage CX.app** nearby as a second exit.
+**Experimental.** A real extended Retina desktop passed input, native fullscreen and rollback checks in an isolated test. The installed app still needs Screen Recording access to verify its live projection. Save your work first. **Control + Option + Command + S** stops the trial. Keep **Stop ScreenSalvage CX.app** nearby as a second exit.
 
 ![Calibration editor with a draggable desktop in the upper right](docs/calibration.png)
 
 ## Calibrate in 60 seconds
 
-1. **0–15 s** · Open **ScreenSalvage CX**. Start with **Conservative** for roughly 2 inches left and 3 inches bottom. Drag the white handles to match the damage. Drag inside to move or draw from a striped area to replace the rectangle. Arrows move one pixel and Shift-Arrows move ten. The fields also accept points.
+1. **0–15 s** · Open **ScreenSalvage CX**. Start with **Conservative** for roughly 2 inches left and 3 inches bottom. Drag the white handles to match the damage. Drag inside to move or draw from the dotted area to replace the rectangle. Arrows move one pixel and Shift-Arrows move ten. The fields also accept points.
 2. **15–30 s** · Leave a safety inset. The top automatically clears the notch and menu bar. Pick **Balanced** for extra height or **Larger** for bigger text. Choose **Preview area**. Check all four mint edges. Go **Back** to adjust.
 3. **30–40 s** · Press **⌃⌥⌘S** during preview. Wait for **Stop shortcut tested**. If needed, allow Screen Recording using the normal macOS prompt and reopen the app. Permission setup may take longer. No Accessibility or input monitoring permission is required.
 4. **40–60 s** · Click **Start trial**. Allow up to a few seconds for the virtual display to appear. Check the cursor, menu bar and all four corners. Click **Keep** only if usable. Doing nothing reverts after 30 seconds from Start, including connection time. Stop immediately with **⌃⌥⌘S** if anything looks wrong.
@@ -16,7 +16,7 @@ A free, local macOS utility for a 15-inch MacBook Air with damage along the left
 
 ## How it works
 
-On the laptop alone the trial requests an app-lifetime main-display change after a valid first frame. The built-in screen remains active. With another screen attached it uses **extended mode** and preserves the existing main screen, so system menus and Dock may remain elsewhere. Use the laptop alone for the intended primary desktop experience. A connected external monitor is never required.
+On the laptop alone the trial requests an app-lifetime main-display change after a valid first frame. The built-in screen remains active. With another screen attached it uses **extended mode**. macOS may briefly shift a monitor when adding the desktop. The trial places the new desktop outside the leftmost screen and verifies the original positions and main display. The menu bar and Dock may remain on the original main display. Use the laptop alone for the intended primary desktop experience. A connected external monitor is never required.
 
 The real pointer moves to the virtual display. If it slips onto the physical panel, click the image once to return it to the corresponding position, then click normally. Bring apps forward with Command-Tab and open a new window there. Existing windows, Spaces, Dock placement and fullscreen behavior remain under macOS control. ScreenSalvage does not move individual app windows.
 
@@ -32,7 +32,9 @@ swift test
 open "dist/ScreenSalvage CX.app"
 ```
 
-Copy both apps in `dist/` to `~/Applications/` for personal use. Builds use ad hoc signatures. Rebuilding can require granting Screen Recording again. Quit any running copy before replacing it. For the 30-second dry watchdog check, quit ScreenSalvage and run `"dist/ScreenSalvage CX.app/Contents/MacOS/Rescue" --probe`. It does not create a display.
+Copy both apps in `dist/` to `~/Applications/` for personal use. Builds use ad hoc signatures by default. If you have a local Apple development identity, use `SIGN_IDENTITY='Apple Development:' ./scripts/build.sh` to keep the signing identity consistent. Rebuilding or changing identities may require granting Screen Recording again.
+
+If **Start trial** stays disabled after testing the shortcut, check **System Settings → Privacy & Security → Screen & System Audio Recording**. If an old copy is already enabled, remove its entry with **−**, add the installed copy with **+**, enable it and choose **Quit & Reopen**. Return to **Preview area** and confirm that the app itself reports **Screen Recording allowed**. Quit any running copy before replacing it. For the 30-second dry watchdog check, quit ScreenSalvage and run `"dist/ScreenSalvage CX.app/Contents/MacOS/Rescue" --probe`. It does not create a display.
 
 ## Boundaries
 
