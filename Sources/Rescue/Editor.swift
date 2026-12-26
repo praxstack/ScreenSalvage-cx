@@ -1,6 +1,14 @@
 import Core
 import SwiftUI
 
+// System secondary text falls below 4.5:1 over the light gray map background.
+private struct SupportingText: ShapeStyle {
+  func resolve(in environment: EnvironmentValues) -> some ShapeStyle {
+    if environment.colorSchemeContrast == .increased { return Color.primary }
+    return Color.primary.opacity(environment.colorScheme == .light ? 0.73 : 0.65)
+  }
+}
+
 struct Editor: View {
   @Bindable var model: Controller
   @State private var points = false
@@ -15,9 +23,10 @@ struct Editor: View {
   var body: some View {
     VStack(spacing: 0) {
       HStack(spacing: 9) {
-        Image(systemName: "macbook").foregroundStyle(.secondary).font(.title3)
+        Image(systemName: "macbook").foregroundStyle(SupportingText()).font(.title3)
+          .accessibilityHidden(true)
         Text("Built-in display").font(.headline)
-        Text("2880 × 1864").foregroundStyle(.secondary).monospacedDigit()
+        Text("2880 × 1864").foregroundStyle(SupportingText()).monospacedDigit()
         Spacer()
         if !model.reviewing {
           if model.canSave { Button("Save last verified", action: model.save).buttonStyle(.link) }
@@ -39,7 +48,7 @@ struct Editor: View {
             Label("Presets", systemImage: "square.stack")
           }.menuStyle(.borderlessButton).fixedSize()
         } else {
-          Label("Preview", systemImage: "viewfinder").foregroundStyle(.secondary)
+          Label("Preview", systemImage: "viewfinder").foregroundStyle(SupportingText())
         }
       }.padding(.horizontal, 24).frame(height: 46)
       Divider()
@@ -61,8 +70,11 @@ struct Editor: View {
               )
             }.frame(width: 410)
           } else {
-            Text("Leave at least 1600 × 960 pixels inside the inset.").foregroundStyle(.orange)
-              .frame(height: 36)
+            Label {
+              Text("Leave at least 1600 × 960 pixels inside the inset.")
+            } icon: {
+              Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+            }.frame(height: 36)
           }
         }.frame(width: 454, height: 340)
           .background(Color(nsColor: .underPageBackgroundColor).opacity(0.44))
@@ -78,19 +90,19 @@ struct Editor: View {
       Divider()
       HStack(spacing: 12) {
         if model.reviewing {
-          Button("Back", action: model.edit).buttonStyle(.bordered).controlSize(.large)
+          Button("Back", action: model.edit).keyboardShortcut(.cancelAction)
+            .buttonStyle(.bordered).controlSize(.large)
         }
         if !model.message.isEmpty {
-          Text(model.message).foregroundStyle(.secondary).fixedSize(
-            horizontal: false, vertical: true)
+          EditorMessage(message: model.message)
         } else if model.reviewing {
           Label("Reverts after 30 seconds unless you choose Keep.", systemImage: "timer")
-            .foregroundStyle(.secondary)
+            .foregroundStyle(SupportingText())
         } else {
           Label(
-            "Drag the edges to crop. Use arrow keys to move.",
+            "Drag edges to crop. Arrow keys move 1 px. Hold Shift to move 10 px.",
             systemImage: "arrow.up.and.down.and.arrow.left.and.right"
-          ).foregroundStyle(.secondary)
+          ).foregroundStyle(SupportingText())
         }
         Spacer()
         if model.reviewing {
@@ -103,14 +115,39 @@ struct Editor: View {
     }.frame(width: Self.size.width, height: Self.size.height)
   }
 }
+
+private struct EditorMessage: View {
+  let message: String
+  @State private var expanded = false
+
+  var body: some View {
+    ViewThatFits(in: .vertical) {
+      Text(message).fixedSize(horizontal: false, vertical: true)
+      HStack {
+        Text(message).lineLimit(2).accessibilityLabel(message)
+        Button("Details") { expanded = true }
+          .buttonStyle(.bordered).controlSize(.regular).fixedSize()
+          .accessibilityLabel("Show full message")
+          .popover(isPresented: $expanded) {
+            ScrollView {
+              Text(message).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+            }.scrollBounceBehavior(.basedOnSize).frame(width: 340, height: 160).padding()
+          }
+      }
+    }.frame(maxHeight: 38)
+  }
+}
+
 private struct Metric: View {
   let title: String
   let value: String
   var body: some View {
     VStack(spacing: 3) {
       Text(value).font(.system(size: 14, weight: .medium, design: .rounded)).monospacedDigit()
-      Text(title).font(.callout).foregroundStyle(.secondary)
+      Text(title).font(.callout).foregroundStyle(SupportingText())
     }.frame(maxWidth: .infinity)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel(title).accessibilityValue(value)
   }
 }
 
@@ -133,17 +170,19 @@ struct Controls: View {
         }
       })
     return HStack(spacing: 9) {
-      Image(systemName: symbol).foregroundStyle(.secondary).frame(width: 18).accessibilityHidden(
-        true)
+      Image(systemName: symbol).foregroundStyle(SupportingText()).frame(width: 18)
+        .accessibilityHidden(true)
       Text(title)
       Spacer()
       HStack(spacing: 5) {
         TextField(title, value: value, format: .number.grouping(.never)).textFieldStyle(.plain)
           .labelsHidden().multilineTextAlignment(.trailing).monospacedDigit().frame(width: 48)
           .accessibilityLabel("\(title) in \(points ? "points":"pixels")")
-        Text(points ? "pt" : "px").font(.callout).foregroundStyle(.secondary)
+        Text(points ? "pt" : "px").font(.callout).foregroundStyle(SupportingText())
         Stepper(title, value: value, in: 0...Int((Double(limit) * scale).rounded())).labelsHidden()
-          .accessibilityLabel("Adjust \(title)").controlSize(.small)
+          .accessibilityLabel("Adjust \(title)")
+          .accessibilityValue("\(value.wrappedValue) \(points ? "points" : "pixels")")
+          .controlSize(.small)
       }.padding(.horizontal, 7).frame(height: 28)
         .background(.primary.opacity(0.055), in: .rect(cornerRadius: 7))
         .overlay { RoundedRectangle(cornerRadius: 7).stroke(.primary.opacity(0.08)) }
@@ -168,16 +207,16 @@ struct Controls: View {
       HStack {
         Text("Display scale").font(.headline)
         Spacer()
-        Text("Retina 2×").font(.callout).foregroundStyle(.secondary)
+        Text("Retina 2×").font(.callout).foregroundStyle(SupportingText())
       }
-      Picker("Text", selection: $model.density) {
+      Picker("Display scale", selection: $model.density) {
         Text("Larger").tag(1.0)
         Text("Balanced").tag(1.25)
         Text("More room").tag(1.5)
       }.pickerStyle(.segmented).labelsHidden().help(
         "Larger text, balanced text, or more space for windows")
       Text("Reserves \(model.layout.ceiling) px above the desktop.").font(.callout).foregroundStyle(
-        .secondary
+        SupportingText()
       ).frame(maxWidth: .infinity, alignment: .leading)
     }
   }
@@ -188,8 +227,10 @@ struct Review: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 13) {
       Text("Check all four edges").font(.title3.bold())
-      Text("The mint outline should fit entirely on working pixels.").foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
+      Text("The mint outline should fit entirely on working pixels.").foregroundStyle(
+        SupportingText()
+      )
+      .fixedSize(horizontal: false, vertical: true)
       Divider()
       Label(
         model.tested ? "Stop shortcut tested" : "Test the stop shortcut",
@@ -203,7 +244,7 @@ struct Review: View {
         }
       }.accessibilityElement(children: .ignore).accessibilityLabel("Control Option Command S")
       Text("Press Control + Option + Command + S to stop at any time.").font(.callout)
-        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        .foregroundStyle(SupportingText()).fixedSize(horizontal: false, vertical: true)
       if model.permission {
         Label("Screen Recording allowed", systemImage: "checkmark.circle.fill").font(.headline)
       } else {
@@ -214,7 +255,8 @@ struct Review: View {
         model.multi
           ? "Extended mode keeps the current main display and Dock."
           : "This desktop becomes your main display during the trial."
-      ).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+      ).font(.callout).foregroundStyle(SupportingText()).fixedSize(
+        horizontal: false, vertical: true)
     }
   }
 }

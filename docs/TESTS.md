@@ -40,4 +40,19 @@ The rebuilt, locally signed app reported Screen Recording unavailable even with 
 - In laptop-only mode verify the menu bar, Dock, text sharpness, cursor at four corners, app switching, clicks, selection drags, scrolling, typing and window placement. Check Mission Control and native fullscreen separately. Try returning via a click on the projection.
 - Stop on any wrong or missing frame. Verify the display layout and window positions. After a successful trial, Keep, explicitly save and verify the saved preset after relaunch.
 
-Projection, laptop-only primary switching, Mission Control, mapped re-entry, actual crash restoration with the display active, and physical visibility of the damaged panel remain unverified. There is no automatic activation.
+Projection, laptop-only primary switching, Mission Control, mapped re-entry, actual crash restoration with the display active, and physical visibility of the damaged panel remain unverified. No profile was armed in these tests.
+
+## 0.3.0 recovery and packaging
+
+The release checks ran on the same Mac. The test service had a unique launchd label, temporary state directory and no display or input access.
+
+| Check | Observed result |
+| --- | --- |
+| `swift test` | 10 XCTest and 4 Swift Testing cases passed. The new cases cover boot changes, a backward clock, crash history round trips, bounded login delays, cancellation, overlapping sleep/lock/user events and duplicate wake notifications. |
+| Debug `--check-recovery` | Passed against the real console dictionary and current screen identifiers. Missing, corrupt, unlisted and mismatched records failed closed. A matching fixture round-tripped and was consumed in temporary storage. Display snapshot unchanged. |
+| Debug `--check-editor` | Ten light/dark renders passed at 752 × 446. Checked enabled actions, frames, numeric fields, arrow nudges, recovery overflow and Escape. |
+| `python3 scripts/smoke-cx.py` after `./scripts/build.sh` | RunAtLoad reached PID 78713. SIGKILL restarted it as 78886. SIGSTOP triggered the six-second test watchdog, then PID 79042. Launch four exited successfully and stayed down for two throttle periods. A new bootstrap reached 79213 and a clean quit stayed stopped. Production uses a 20-second watchdog. |
+| Installed controller | A real CX login job started in standby with no editor or virtual display. Opening the app reached the existing process. The shortcut passed, Screen Recording was denied, and Start stayed disabled. Stop exited with status 0. Disable and re-enable both succeeded. |
+| DMG | Verified image integrity, mounted read-only and verified the ad hoc signatures and arm64 executables of both apps. The included login script matched source. |
+
+The smoke job exercises launchd bootstrap and process failure on a logged-in Mac. Sleep, wake and new boot timing are simulated in state tests. Physical sleep, power loss, reboot, fresh login and end-to-end resumption of a verified projection have **not** been observed. The command-line probe and the GUI app can have different Screen Recording results.

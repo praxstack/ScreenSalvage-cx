@@ -3,9 +3,23 @@ import Bridge
 import Core
 
 let arguments = CommandLine.arguments
+if arguments.count == 2 && ["--cx-watch", "--cx-watch-smoke"].contains(arguments[1]) {
+  watch(smoke: arguments[1] == "--cx-watch-smoke")
+}
+if arguments.count == 3 && arguments[1] == "--cx-smoke" {
+  let dir = URL(fileURLWithPath: arguments[2]).resolvingSymlinksInPath()
+  guard arguments[2].hasPrefix("/"),
+    dir.path.hasPrefix(URL.temporaryDirectory.resolvingSymlinksInPath().path + "/")
+      || dir.path.hasPrefix("/private/tmp/")
+  else { exit(64) }
+  try Supervisor.shared.start(smoke: dir)
+  RunLoop.main.run()
+  exit(0)
+}
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 #if DEBUG
+  if arguments.contains("--check-recovery") { try checkRecovery() }
   if arguments.contains("--check-editor") { checkEditor() }
 #endif
 if arguments.count == 3 && ["--session", "--dry-child"].contains(arguments[1]) {
@@ -43,6 +57,10 @@ if arguments.count == 3 && ["--session", "--dry-child"].contains(arguments[1]) {
   }
   app.run()
 } else {
+  do { try Supervisor.shared.start() } catch {
+    NSLog("CX failed to initialize recovery state: %@", error.localizedDescription)
+    exit(0)
+  }
   app.delegate = Controller.shared
   app.run()
 }

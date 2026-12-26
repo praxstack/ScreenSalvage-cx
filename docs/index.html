@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="ScreenSalvage CX is a free, local macOS preview for using the healthy rectangle of a damaged MacBook display.">
+  <meta name="theme-color" content="#101315">
+  <title>ScreenSalvage CX · Keep the good pixels</title>
+  <link rel="stylesheet" href="site.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="./" aria-label="ScreenSalvage CX home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>ScreenSalvage <b>CX</b></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#how-it-works">How it works</a>
+        <a href="#limits">Compatibility</a>
+        <a href="#guide">Guide</a>
+      </nav>
+      <a class="button button-small button-mint" href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest/download/ScreenSalvage-CX.dmg">Download <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero shell" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="kicker"><span class="status-dot" aria-hidden="true"></span> Local macOS utility <span class="slash">/</span> v0.3.0</p>
+        <h1 id="hero-title">Keep the<br><em>good pixels.</em></h1>
+        <p class="hero-lede">Black bars along the edge of your screen? Draw around the damage and try a smaller Retina desktop on the part that still works.</p>
+        <div class="hero-actions">
+          <a class="button button-large button-mint" href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest/download/ScreenSalvage-CX.dmg">Download for Mac <span aria-hidden="true">↗</span></a>
+          <a class="text-link" href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest">Release notes + SHA256 <span aria-hidden="true">→</span></a>
+        </div>
+        <p class="fine-print">15-inch MacBook Air · Apple silicon · macOS 15+<br>Free preview · Unnotarized</p>
+      </div>
+
+      <div class="hero-art" aria-label="Pixel-art illustration of a salvaged screen">
+        <div class="star star-one" aria-hidden="true">✦</div>
+        <div class="star star-two" aria-hidden="true">+</div>
+        <div class="art-label art-label-top">DAMAGED PANEL / 2880 × 1864</div>
+        <div class="pixel-laptop" aria-hidden="true">
+          <div class="laptop-screen">
+            <div class="screen-crack crack-one"></div><div class="screen-crack crack-two"></div>
+            <div class="safe-glow"><span></span></div>
+            <div class="screen-cursor"></div>
+          </div>
+          <div class="laptop-base"><span></span><span></span><span></span></div>
+        </div>
+        <div class="art-label art-label-bottom"><span class="status-dot" aria-hidden="true"></span> TRIAL / 00:30</div>
+        <div class="pixel-spark spark-one" aria-hidden="true"></div><div class="pixel-spark spark-two" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <section class="proof-bar" aria-label="Product principles">
+      <div class="shell proof-items">
+        <span><b aria-hidden="true">01</b> Runs locally</span>
+        <span><b aria-hidden="true">02</b> No telemetry</span>
+        <span><b aria-hidden="true">03</b> No driver</span>
+        <span><b aria-hidden="true">04</b> Stop anytime</span>
+      </div>
+    </section>
+
+    <section class="demo-section shell" id="how-it-works" aria-labelledby="demo-title">
+      <div class="section-intro">
+        <p class="eyebrow">01 / Interactive demo</p>
+        <h2 id="demo-title">How much screen<br>can you use?</h2>
+        <p>Try a layout here. The numbers show the usable pixels on a 2880 × 1864 panel. The app adds space for the notch and your chosen safety inset.</p>
+        <p class="callout"><span class="callout-icon" aria-hidden="true">↔</span><span><strong>Try the crop.</strong> Drag the frame, grab a corner, or focus it and use the arrow keys. This demo leaves your Mac’s settings alone.</span></p>
+      </div>
+      <div class="crop-demo" aria-label="Interactive safe rectangle demo">
+        <div class="demo-topline"><span><i class="traffic traffic-red"></i><i class="traffic traffic-yellow"></i><i class="traffic traffic-green"></i></span><span class="demo-title">CX / calibration</span><span class="demo-counter" id="demo-counter">DEMO</span></div>
+        <div class="demo-screen" id="demo-screen">
+          <div class="desktop-grid" aria-hidden="true"></div>
+          <div class="demo-notch" aria-hidden="true"></div>
+          <div class="demo-menu" aria-hidden="true"><span>◼︎</span><span>File&nbsp;&nbsp;Edit&nbsp;&nbsp;View</span><span>•••</span></div>
+          <div class="demo-window demo-window-a" aria-hidden="true"><div class="window-head"></div><div class="window-lines"><i></i><i></i><i></i></div></div>
+          <div class="demo-window demo-window-b" aria-hidden="true"><div class="window-head"></div><div class="window-chart"><i></i><i></i><i></i><i></i><i></i></div></div>
+          <div class="damage-zone" aria-hidden="true"><span>panel damage</span></div>
+          <div class="crop-window" id="crop-window" tabindex="0" role="slider" aria-label="Safe rectangle. Use arrow keys to move it." aria-valuemin="0" aria-valuemax="100" aria-valuenow="22" aria-valuetext="Safe rectangle, 56 percent wide, 59 percent tall" aria-describedby="crop-help">
+            <span class="crop-caption">SAFE RECTANGLE <b id="crop-size">1612 × 1098</b></span>
+            <span class="crop-cursor" aria-hidden="true"></span>
+            <i class="handle nw" data-handle="nw" aria-hidden="true"></i><i class="handle n" data-handle="n" aria-hidden="true"></i><i class="handle ne" data-handle="ne" aria-hidden="true"></i>
+            <i class="handle w" data-handle="w" aria-hidden="true"></i><i class="handle e" data-handle="e" aria-hidden="true"></i>
+            <i class="handle sw" data-handle="sw" aria-hidden="true"></i><i class="handle s" data-handle="s" aria-hidden="true"></i><i class="handle se" data-handle="se" aria-hidden="true"></i>
+          </div>
+          <span class="damage-note" aria-hidden="true">avoid this area</span>
+        </div>
+        <p class="sr-only" id="crop-help">Drag to move. Use Shift plus an arrow for a larger step. The frame stays inside the panel.</p>
+        <div class="demo-controls">
+          <span class="control-label">Quick layout</span>
+          <button type="button" class="preset-button" data-preset="conservative" aria-pressed="false">Conservative</button>
+          <button type="button" class="preset-button active" data-preset="balanced" aria-pressed="true">Balanced</button>
+          <button type="button" class="preset-button" data-preset="larger" aria-pressed="false">Larger</button>
+        </div>
+        <div class="demo-status" role="status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="demo-status">Ready to preview · edges clear</span><span class="status-size" id="status-size">1612 × 1098 px</span></div>
+      </div>
+    </section>
+
+    <section class="steps-section shell" aria-labelledby="steps-title">
+      <div class="section-heading-row"><p class="eyebrow">02 / On your Mac</p><h2 id="steps-title">Three checks.<br>One temporary desktop.</h2></div>
+      <div class="steps-grid">
+        <article class="step-card"><div class="step-number">01</div><h3>Calibrate</h3><p>Start with a preset, then drag or nudge the rectangle until every mint edge sits on healthy pixels.</p><span class="step-tag">~ 15 sec</span></article>
+        <article class="step-card step-card-accent"><div class="step-number">02</div><h3>Preview</h3><p>Test Control–Option–Command–S in the preview. macOS must allow Screen Recording before you can start.</p><span class="step-tag">check first</span></article>
+        <article class="step-card"><div class="step-number">03</div><h3>Keep or stop</h3><p>Start a real trial, inspect the cursor and corners, then Keep only if it feels right. Otherwise it rolls back.</p><span class="step-tag">30 sec trial</span></article>
+      </div>
+    </section>
+
+    <section class="details-section shell" id="limits" aria-labelledby="details-title">
+      <div class="details-header"><p class="eyebrow">03 / What you get</p><h2 id="details-title">Will it work<br>on my Mac?</h2><p>Designed for the 15-inch Apple silicon MacBook Air with a 2880 × 1864 panel. This preview uses a private macOS display API. An update may break it. Projection still needs verification on hardware.</p></div>
+      <div class="feature-grid">
+        <article class="feature-card"><span class="feature-icon icon-crosshair" aria-hidden="true">⊕</span><h3>Safe rectangle editor</h3><p>Eight handles, move, draw, numeric fields, presets, and one-pixel keyboard nudges.</p></article>
+        <article class="feature-card"><span class="feature-icon icon-desktop" aria-hidden="true">▣</span><h3>Real macOS desktop</h3><p>Native input, fullscreen, app switching, and a Retina backing surface inside the healthy area.</p></article>
+        <article class="feature-card"><span class="feature-icon icon-stop" aria-hidden="true">■</span><h3>Two ways out</h3><p>Control–Option–Command–S stops the trial. Keep the separate Stop app nearby too.</p></article>
+        <article class="feature-card"><span class="feature-icon icon-local" aria-hidden="true">⌂</span><h3>Local capture</h3><p>Only the virtual display is streamed. Frames stay in memory on your Mac.</p></article>
+      </div>
+    </section>
+
+    <section class="standby-section shell" aria-labelledby="standby-title">
+      <div class="standby-card">
+        <div class="standby-sticker" aria-hidden="true">OPTIONAL<br>MODE</div>
+        <div><p class="eyebrow">04 / Optional recovery</p><h2 id="standby-title">Ready at login.</h2><p>The optional login script starts CX quietly in the menu bar. After Keep, choose Save verified profile &amp; resume to use that layout again on wake or login.</p><p class="standby-note"><span class="status-dot" aria-hidden="true"></span> Every resume starts a fresh 30-second Keep trial. No verified save, no resume.</p></div>
+        <a class="button button-dark" href="https://github.com/praxstack/ScreenSalvage-cx">View source + install script <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
+
+    <section class="guide-section shell" id="guide" aria-labelledby="guide-title">
+      <div class="guide-intro"><p class="eyebrow">05 / Native macOS guide</p><h2 id="guide-title">Your first trial.</h2><p>Save your work first. Copy both apps into your home Applications folder. Keep Stop ScreenSalvage CX within reach.</p></div>
+      <div class="guide-list">
+        <details open><summary><span>01</span><strong>Open and calibrate</strong><b aria-hidden="true">+</b></summary><p>Choose Conservative to start, then match the visible, healthy panel. Leave a safety inset around the damage and notch.</p></details>
+        <details><summary><span>02</span><strong>Preview the outline</strong><b aria-hidden="true">+</b></summary><p>Choose Preview area and check all four mint edges. Go Back if a corner is too close to damaged pixels.</p></details>
+        <details><summary><span>03</span><strong>Test the stop shortcut</strong><b aria-hidden="true">+</b></summary><p>Press Control–Option–Command–S during preview. If macOS asks for Screen Recording, allow it normally and reopen the app.</p></details>
+        <details><summary><span>04</span><strong>Start, inspect, decide</strong><b aria-hidden="true">+</b></summary><p>Start trial, wait for the first frame, test corners and input, then click Keep only if usable. Doing nothing reverts after 30 seconds, including connection time.</p></details>
+      </div>
+    </section>
+
+    <section class="final-cta shell" aria-labelledby="final-title">
+      <div class="final-pixel" aria-hidden="true"><span></span><span></span><span></span></div>
+      <p class="eyebrow">Ready when you are</p><h2 id="final-title">Give the good pixels<br>a second shift.</h2>
+      <div class="hero-actions"><a class="button button-large button-mint" href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest/download/ScreenSalvage-CX.dmg">Download ScreenSalvage CX <span aria-hidden="true">↗</span></a><a class="text-link text-link-light" href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest">Read the release notes <span aria-hidden="true">→</span></a></div>
+      <p class="fine-print">v0.3.0 · free preview · unnotarized · source and checksums on GitHub</p>
+    </section>
+  </main>
+
+  <footer class="site-footer"><div class="shell footer-inner"><span>ScreenSalvage <b>CX</b> · a local macOS experiment</span><span><a href="https://github.com/praxstack/ScreenSalvage-cx">Source</a><a href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest">Releases</a></span></div></footer>
+  <script src="site.js"></script>
+</body>
+</html>
