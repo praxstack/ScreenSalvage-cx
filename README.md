@@ -1,0 +1,43 @@
+# ScreenSalvage CX
+
+A free, local macOS utility for a 15-inch MacBook Air with damage along the left and bottom of its 2880 × 1864 panel. Calibrate a healthy rectangle and try a temporary Retina desktop inside it. The app opens in calibration mode every time.
+
+**Experimental.** The Mac has passed calibration and dry recovery checks. A live virtual desktop still needs a user-confirmed trial. Save your work first. **Control + Option + Command + S** stops the trial. Keep **Stop ScreenSalvage CX.app** nearby as a second exit.
+
+![Calibration editor with a draggable desktop in the upper right](docs/calibration.png)
+
+## Calibrate in 60 seconds
+
+1. **0–15 s** · Open **ScreenSalvage CX**. Start with **Conservative** for roughly 2 inches left and 3 inches bottom. Drag the white handles to match the damage. Drag inside to move or draw from a striped area to replace the rectangle. Arrows move one pixel and Shift-Arrows move ten. The fields also accept points.
+2. **15–30 s** · Leave a safety inset. The top automatically clears the notch and menu bar. Pick **Balanced** for extra height or **Larger** for bigger text. Choose **Preview area**. Check all four mint edges. Go **Back** to adjust.
+3. **30–40 s** · Press **⌃⌥⌘S** during preview. Wait for **Stop shortcut tested**. If needed, allow Screen Recording using the normal macOS prompt and reopen the app. Permission setup may take longer. No Accessibility or input monitoring permission is required.
+4. **40–60 s** · Click **Start trial**. Allow up to a few seconds for the virtual display to appear. Check the cursor, menu bar and all four corners. Click **Keep** only if usable. Doing nothing reverts after 30 seconds from Start, including connection time. Stop immediately with **⌃⌥⌘S** if anything looks wrong.
+5. To reuse a checked layout, choose **Save verified profile** from the display icon in the menu bar, or **Save last verified** after stopping. Choose it later under **Presets**. Saving never enables auto-start.
+
+## How it works
+
+On the laptop alone the trial requests an app-lifetime main-display change after a valid first frame. The built-in screen remains active. With another screen attached it uses **extended mode** and preserves the existing main screen, so system menus and Dock may remain elsewhere. Use the laptop alone for the intended primary desktop experience. A connected external monitor is never required.
+
+The real pointer moves to the virtual display. If it slips onto the physical panel, click the image once to return it to the corresponding position, then click normally. Bring apps forward with Command-Tab and open a new window there. Existing windows, Spaces, Dock placement and fullscreen behavior remain under macOS control. ScreenSalvage does not move individual app windows.
+
+The menu-bar controller holds the emergency shortcut. A separate, short-lived process owns the virtual display. They exchange heartbeats, each enforcing the 30-second deadline until Keep. Either process failing should end the trial. The controller compares display origins, modes and primary ID after exit. If you see a mismatch, check System Settings → Displays. The Stop utility quits ScreenSalvage CX only. It does not reset unrelated system settings.
+
+## Build locally
+
+Use Apple Silicon, macOS 15 or later and an Xcode toolchain with Swift 6.2 or later. No package downloads, developer account or paid signing required.
+
+```sh
+swift test
+./scripts/build.sh
+open "dist/ScreenSalvage CX.app"
+```
+
+Copy both apps in `dist/` to `~/Applications/` for personal use. Builds use ad hoc signatures. Rebuilding can require granting Screen Recording again. Quit any running copy before replacing it. For the 30-second dry watchdog check, quit ScreenSalvage and run `"dist/ScreenSalvage CX.app/Contents/MacOS/Rescue" --probe`. It does not create a display.
+
+## Boundaries
+
+- The private CoreGraphics virtual-display API may change or reject a requested resolution. Unsupported modes, mirroring and missing privileges block the trial. Outline calibration remains available. No login item, display driver, network, saved capture or telemetry.
+- ScreenCaptureKit streams only the new display. Protected video may be black. A scale other than 1× resamples a 2× backing surface. Tiny dialogs, incompatible fullscreen Spaces, Mission Control and other floating windows can interrupt visibility. A prolonged absence of capture callbacks can stop a static session defensively.
+- Panel damage cannot be measured by software. The starting crop is an estimate. This utility cannot repair hardware or guarantee window positions after the virtual screen disappears.
+
+See [design and attribution](DESIGN.md), [test results](docs/TESTS.md) and the [DeskPad MIT notice](DeskPad-LICENSE.md). Virtual-display declarations and setup are adapted from [Stengo/DeskPad](https://github.com/Stengo/DeskPad). The [BetterDisplay damaged-screen guide](https://betterdisplay.pro/guide/tutorials/use-the-working-part-of-a-damaged-screen/) informed the interaction design.
