@@ -37,7 +37,10 @@ import Core
         guard wire.poll(&lease, now: clockNow(), allowKeep: false), wire.send(1) else { exit(21) }
         if let expected {
           guard video.health.healthy(now: clockNow()) else { exit(34) }
-          guard snapshot() == expected, projection?.screen?.number == request.panel,
+          guard snapshot() == expected,
+            expected[display]?.bounds
+              == (extendedFrame ?? .init(origin: .zero, size: video.view.target.size)),
+            projection?.screen?.number == request.panel,
             projection?.isVisible == true, projection?.frame == projectionFrame
           else { exit(35) }
         }
@@ -55,6 +58,7 @@ import Core
     guard active, lease.accept(.keep, now: clockNow()), wire.send(2) else { exit(21) }
     banner?.orderOut(nil)
   }
+  private var extendedFrame: CGRect?
   private func verify(requireOrigins: Bool = true) -> Bool {
     guard let now = snapshot(), now.count == request.original.count + 1,
       let state = now[display], state.pixels == request.resolution,
@@ -62,6 +66,9 @@ import Core
       CGDisplayIsBuiltin(display) == 0, request.original[display] == nil,
       NSScreen.screens.contains(where: { $0.number == display && $0.backingScaleFactor == 2 })
     else { return false }
+    if requireOrigins && request.original.count > 1 {
+      guard let extendedFrame, state.bounds == extendedFrame else { return false }
+    }
     for (id, prior) in request.original {
       guard let present = now[id], present.pixels == prior.pixels, present.mode == prior.mode,
         prior.bounds.size == present.bounds.size
@@ -79,6 +86,7 @@ import Core
     else { exit(35) }
     var config: CGDisplayConfigRef?
     guard CGBeginDisplayConfiguration(&config) == .success, let cfg = config else { exit(36) }
+    extendedFrame = slot
     // WindowServer may insert our display between two physical displays.
     // Move it out first and put every original back in the same atomic commit.
     let positions =
@@ -152,7 +160,8 @@ import Core
     guard verify(), let physical = NSScreen.panel,
       let source = NSScreen.screens.first(where: { $0.number == display }),
       let geometry = snapshot(), let state = geometry[display], video.complete,
-      request.original.count > 1 || state.main
+      request.original.count > 1
+        ? state.bounds == extendedFrame : (state.main && state.bounds.origin == .zero)
     else { exit(35) }
     let area = physical.geometry.window(request.pixels)
     guard physical.frame.contains(area), physical.geometry.ceiling <= Int(request.pixels.minY)
@@ -196,6 +205,7 @@ import Core
       b.frame = NSRect(x: x, y: 11, width: 78, height: 34)
       p.contentView?.addSubview(b)
     }
+    p.setFrame(box, display: true)
     p.orderFrontRegardless()
     guard p.screen?.number == display else { exit(35) }
     banner = p
