@@ -20,7 +20,8 @@ import ScreenCaptureKit
 @MainActor final class Stream: NSObject, @preconcurrency SCStreamOutput, SCStreamDelegate {
   let view = VideoView()
   private var capture: SCStream?
-  var complete = false
+  var health = FrameHealth()
+  var complete: Bool { health.ready }
   var expected = CGSize.zero
 
   func start(_ id: UInt32, size: CGSize) async throws {
@@ -53,32 +54,43 @@ import ScreenCaptureKit
     let old = capture
     capture = nil
     try await old?.stopCapture()
-    complete = false
+    health = FrameHealth()
   }
   nonisolated func stream(_ stream: SCStream, didStopWithError error: Error) { exit(34) }
   func stream(
     _ stream: SCStream, didOutputSampleBuffer sample: CMSampleBuffer, of type: SCStreamOutputType
   ) {
-    guard stream === capture, type == .screen, sample.isValid,
+    guard stream === capture, type == .screen else { return }
+    guard sample.isValid,
       let info = CMSampleBufferGetSampleAttachmentsArray(sample, createIfNecessary: false)
         as? [[SCStreamFrameInfo: Any]],
       let raw = info.first?[.status] as? Int, let status = SCFrameStatus(rawValue: raw)
-    else { return }
+    else {
+      health.record(.malformed, now: clockNow())
+      return
+    }
     switch status {
     case .blank, .suspended, .stopped: exit(34)
-    case .complete, .started: break
-    default: return
+    case .complete: break
+    case .idle:
+      health.record(.idle, now: clockNow())
+      return
+    case .started: return
+    @unknown default: exit(34)
     }
     guard let buffer = sample.imageBuffer,
       CVPixelBufferGetWidth(buffer) == Int(expected.width),
       CVPixelBufferGetHeight(buffer) == Int(expected.height),
       let surface = CVPixelBufferGetIOSurface(buffer)?.takeUnretainedValue()
-    else { return }
+    else {
+      health.record(.malformed, now: clockNow())
+      return
+    }
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     view.layer?.contents = surface
     view.surface = buffer
     CATransaction.commit()
-    complete = true
+    health.record(.image, now: clockNow())
   }
 }

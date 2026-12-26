@@ -10,6 +10,7 @@ import Core
   private var display: UInt32 = 0
   private var expected: Snapshot?
   private var projection: NSPanel?
+  private var projectionFrame: CGRect?
   private var banner: NSPanel?
   private let countdown = NSTextField(labelWithString: "")
   private var active = false
@@ -35,8 +36,9 @@ import Core
       while true {
         guard wire.poll(&lease, now: clockNow(), allowKeep: false), wire.send(1) else { exit(21) }
         if let expected {
+          guard video.health.healthy(now: clockNow()) else { exit(34) }
           guard snapshot() == expected, projection?.screen?.number == request.panel,
-            projection?.isVisible == true
+            projection?.isVisible == true, projection?.frame == projectionFrame
           else { exit(35) }
         }
         countdown.stringValue =
@@ -104,7 +106,9 @@ import Core
       try await video.close()
       promote()
       try await Task.sleep(for: .milliseconds(500))
-      guard CGMainDisplayID() == display, verify() else { exit(36) }
+      guard CGMainDisplayID() == display, verify(),
+        CGDisplayBounds(request.panel).origin == CGPoint(x: size.width / 2, y: size.height / 2 - 8)
+      else { exit(36) }
       try await video.start(display, size: size)
     }
     guard verify(), let physical = NSScreen.panel,
@@ -131,6 +135,7 @@ import Core
     window.setFrame(area, display: true)
     window.orderFrontRegardless()
     projection = window
+    projectionFrame = area
     guard window.frame.equalTo(area), window.screen?.number == request.panel else { exit(35) }
     expected = geometry
     showConfirmation(on: source)

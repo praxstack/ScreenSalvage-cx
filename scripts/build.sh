@@ -16,7 +16,16 @@ for key in CFBundleName CFBundleDisplayName; do
     plutil -replace "$key" -string "Stop ScreenSalvage CX" "$stop/Contents/Info.plist"
 done
 swiftc -target arm64-apple-macos15.0 -O Support/Stop.swift -o "$stop/Contents/MacOS/Rescue"
+swiftc Support/Icon.swift -o .build/make-icon
 for bundle in "$app" "$stop"; do
+    mkdir -p .build/Art.iconset
+    if [[ "$bundle" == "$stop" ]]; then
+        .build/make-icon .build/Art.iconset --stop
+    else
+        .build/make-icon .build/Art.iconset
+    fi
+    iconutil -c icns .build/Art.iconset -o "$bundle/Contents/Resources/Art.icns"
+    plutil -insert CFBundleIconFile -string Art "$bundle/Contents/Info.plist"
     codesign --force --sign - "$bundle"
     codesign --verify --strict "$bundle"
 done

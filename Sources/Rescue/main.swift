@@ -32,7 +32,13 @@ if arguments.count == 3 && ["--session", "--dry-child"].contains(arguments[1]) {
       try? await Task.sleep(for: .milliseconds(200))
     }
     let elapsed = clockNow() - request.start
+    guard !session.process.isRunning else {
+      session.stop()
+      exit(12)
+    }
     print("Dry trial duration", elapsed, "status", session.process.terminationStatus)
+    print("Baseline", before)
+    print("Final", snapshot() as Any)
     exit(elapsed >= 29.9 && elapsed < 32 && snapshot() == before ? 0 : 11)
   }
   app.run()

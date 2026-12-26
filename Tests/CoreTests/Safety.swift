@@ -84,3 +84,20 @@ final class Safety: XCTestCase {
     XCTAssertFalse(parent.poll(&l, now: 2, allowKeep: true))
   }
 }
+extension Safety {
+  func testFrameHealth() {
+    var h = FrameHealth()
+    h.record(.idle, now: 0)
+    XCTAssertFalse(h.healthy(now: 0))
+    h.record(.image, now: 1)
+    h.record(.idle, now: 10)
+    XCTAssertTrue(h.healthy(now: 21))
+    XCTAssertFalse(h.healthy(now: 22))
+    h.record(.image, now: 23)
+    h.record(.malformed, now: 24)
+    h.record(.idle, now: 26)
+    XCTAssertFalse(h.healthy(now: 27))
+    h.record(.image, now: 28)
+    XCTAssertTrue(h.healthy(now: 28))
+  }
+}

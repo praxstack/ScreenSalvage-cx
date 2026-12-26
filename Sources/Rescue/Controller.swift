@@ -65,6 +65,26 @@ import SwiftUI
       self, selector: #selector(changed), name: NSApplication.didChangeScreenParametersNotification,
       object: nil)
     show()
+    #if DEBUG
+      if CommandLine.arguments.contains("--preview-check") {
+        Task {
+          let before = snapshot()
+          let first = window?.frame ?? .zero
+          guard registered, !ready, let area, layout.window(area).contains(first) else { exit(50) }
+          preview()
+          try? await Task.sleep(for: .milliseconds(550))
+          print(
+            "Editor", first, "outline", outline?.frame as Any, "eligible", approved != nil, "armed",
+            tested)
+          guard reviewing, !tested, !ready, approved != nil, outline?.isVisible == true,
+            outline?.frame == layout.window(area), snapshot() == before
+          else { exit(51) }
+          edit()
+          guard !reviewing, outline == nil, !ready, snapshot() == before else { exit(52) }
+          exit(0)
+        }
+      }
+    #endif
     Task {
       while true {
         tick()
@@ -125,6 +145,7 @@ import SwiftUI
     NSApp.activate(ignoringOtherApps: true)
   }
   func preview() {
+    outline?.orderOut(nil)
     guard let s = NSScreen.panel, let area else { return }
     let box = layout.window(area)
     let p = NSPanel(
@@ -196,7 +217,9 @@ import SwiftUI
     guard let session, !checking else { return }
     if session.process.isRunning {
       session.beat()
-      if session.verified && last == nil {
+      if session.verified && last == nil
+        && !saved.contains(Profile(crop: session.request.crop, density: session.request.scale))
+      {
         setSave(Profile(crop: session.request.crop, density: session.request.scale))
       }
       return

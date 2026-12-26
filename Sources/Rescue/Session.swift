@@ -22,8 +22,12 @@ import Core
     process.arguments = [
       probe ? "--dry-child" : "--session", try JSONEncoder().encode(request).base64EncodedString(),
     ]
+    // Queue the start byte before spawning. The child reads a nonblocking pipe.
+    guard wire.send(1) else { throw CocoaError(.fileWriteUnknown) }
     try process.run()
-    if !wire.send(1) { stop() }
+    // Process normally closes these for Pipe. Also close any retained ends.
+    try? upstream.fileHandleForReading.close()
+    try? downstream.fileHandleForWriting.close()
   }
   func beat() {
     guard !stopping else { return }
