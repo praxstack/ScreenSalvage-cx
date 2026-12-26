@@ -19,8 +19,9 @@ struct MapView: View {
       start: .init(x: (p.x - 8) / k, y: (p.y - 8) / k),
       end: .init(x: (q.x - 8) / k, y: (q.y - 8) / k), tolerance: 80)
   }
-  private func nudge(_ direction: MoveCommandDirection) {
-    let delta: CGFloat = NSEvent.modifierFlags.contains(.shift) ? 10 : 1
+  func nudge(_ direction: MoveCommandDirection, shift: Bool) {
+    guard !model.reviewing else { return }
+    let delta: CGFloat = shift ? 10 : 1
     let start = CGPoint(x: model.crop.raw.midX, y: model.crop.raw.midY)
     var end = start
     switch direction {
@@ -73,10 +74,14 @@ struct MapView: View {
     .shadow(color: .black.opacity(0.25), radius: 9, y: 6)
     .contentShape(Rectangle())
     .gesture(DragGesture(minimumDistance: 0).onChanged(drag).onEnded { _ in initial = nil })
-    .focusable().focused($focus).onMoveCommand(perform: nudge)
+    .focusable(!model.reviewing).focused($focus)
+    .onMoveCommand { nudge($0, shift: NSEvent.modifierFlags.contains(.shift)) }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel(
-      "Display crop. Use the four margin fields to resize, or arrow keys to move."
+    .accessibilityLabel("Display crop")
+    .accessibilityHint(
+      model.reviewing
+        ? ""
+        : "Resize with the margin fields. Arrow keys move one pixel. Hold Shift to move ten."
     )
     .accessibilityValue(
       "Left \(model.crop.left), top \(model.crop.top), right \(model.crop.right), bottom \(model.crop.bottom) pixels"

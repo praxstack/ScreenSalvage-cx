@@ -31,9 +31,20 @@ import SwiftUI
   @ObservationIgnored private var lockedCrop: Crop?
   @ObservationIgnored private var lockedDensity = 0.0
 
+  @ObservationIgnored private var recovery = Recovery()
+  @ObservationIgnored private var resuming: Restore?
+  @ObservationIgnored private var verifiedLayout: Restore?
+  @ObservationIgnored private var suspending = false
+  @ObservationIgnored private var pauseItem: NSMenuItem?
+  @ObservationIgnored private var phaseItem: NSMenuItem?
+  private var managed: Bool { Supervisor.shared.managed }
+
+  private func registerShortcut() {
+    if !registered {
+      registered = registerStop({ MainActor.assumeIsolated { Controller.shared.shortcut() } })
+    }
+  }
   func applicationDidFinishLaunching(_ notification: Notification) {
-    registered = registerStop({ MainActor.assumeIsolated { Controller.shared.shortcut() } })
-    permission = CGPreflightScreenCaptureAccess()
     saved =
       (UserDefaults.standard.data(forKey: "verified.v1").flatMap {
         try? JSONDecoder().decode([Profile].self, from: $0)
@@ -45,12 +56,17 @@ import SwiftUI
         accessibilityDescription: "ScreenSalvage CX")
       ?? NSImage(systemSymbolName: "display", accessibilityDescription: "ScreenSalvage CX")
     let menu = NSMenu()
+    phaseItem = menu.addItem(withTitle: "Standby", action: nil, keyEquivalent: "")
+    phaseItem?.isEnabled = false
+    menu.addItem(.separator())
     for (name, action) in [
       ("Calibrate…", #selector(show)), ("Stop     ⌃⌥⌘S", #selector(stop)),
-      ("Save verified profile", #selector(save)), ("Quit ScreenSalvage CX", #selector(quit)),
+      (managed ? "Save verified profile & resume" : "Save verified profile", #selector(save)),
+      ("Disable automatic resume", #selector(disarm)), ("Quit ScreenSalvage CX", #selector(quit)),
     ] {
       let item = menu.addItem(withTitle: name, action: action, keyEquivalent: "")
       item.target = self
+      if action == #selector(disarm) { pauseItem = item }
       if action == #selector(stop) { stopItem = item }
       if action == #selector(save) { saveItem = item }
     }
@@ -64,7 +80,28 @@ import SwiftUI
     NotificationCenter.default.addObserver(
       self, selector: #selector(changed), name: NSApplication.didChangeScreenParametersNotification,
       object: nil)
-    show()
+    let workspace = NSWorkspace.shared.notificationCenter
+    for event in [
+      NSWorkspace.willSleepNotification, NSWorkspace.screensDidSleepNotification,
+      NSWorkspace.sessionDidResignActiveNotification, NSWorkspace.didWakeNotification,
+      NSWorkspace.screensDidWakeNotification, NSWorkspace.sessionDidBecomeActiveNotification,
+    ] {
+      workspace.addObserver(self, selector: #selector(power(_:)), name: event, object: nil)
+    }
+    for name in ["com.apple.screenIsLocked", "com.apple.screenIsUnlocked"] {
+      DistributedNotificationCenter.default().addObserver(
+        self, selector: #selector(power(_:)),
+        name: .init(name), object: nil, suspensionBehavior: .deliverImmediately)
+    }
+    pauseItem?.isEnabled = Restore.saved != nil
+    if managed {
+      let user = Restore.console
+      if Restore.locked(user) { recovery.suspend(.lock) }
+      if user[kCGSessionOnConsoleKey] as? Bool == false { recovery.suspend(.user) }
+      schedule()
+    } else {
+      show()
+    }
     #if DEBUG
       if CommandLine.arguments.contains("--preview-check") {
         Task {
@@ -88,7 +125,7 @@ import SwiftUI
     Task {
       while true {
         tick()
-        try? await Task.sleep(for: .milliseconds(220))
+        try? await Task.sleep(for: .milliseconds(running ? 220 : 1000))
       }
     }
   }
@@ -100,12 +137,87 @@ import SwiftUI
   func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
     if session != nil {
       quitPending = true
-      stop()
+      session?.stop()
       return .terminateLater
     }
     return .terminateNow
   }
-  @objc func quit() { NSApp.terminate(nil) }
+  @objc func quit() {
+    disarm()
+    NSApp.terminate(nil)
+  }
+  @objc func disarm() {
+    recovery.cancel()
+    resuming = nil
+    stopItem?.isEnabled = running
+    do {
+      try Restore.clear()
+      pauseItem?.isEnabled = false
+      phaseItem?.title = running ? "Desktop active" : "Standby"
+    } catch {
+      phaseItem?.title = "Could not disable resume"
+      message = error.localizedDescription
+    }
+  }
+  private func schedule() {
+    guard managed, let record = Restore.saved, saved.contains(record.profile) else { return }
+    registerShortcut()
+    recovery.schedule(clockNow())
+    phaseItem?.title = "Checking saved desktop…"
+    stopItem?.isEnabled = true
+  }
+  @objc private func power(_ event: Notification) {
+    let block: Recovery.Block
+    let asleep: Bool
+    switch event.name {
+    case NSWorkspace.willSleepNotification: (block, asleep) = (.system, true)
+    case NSWorkspace.didWakeNotification: (block, asleep) = (.system, false)
+    case NSWorkspace.screensDidSleepNotification: (block, asleep) = (.display, true)
+    case NSWorkspace.screensDidWakeNotification: (block, asleep) = (.display, false)
+    case NSWorkspace.sessionDidResignActiveNotification: (block, asleep) = (.user, true)
+    case NSWorkspace.sessionDidBecomeActiveNotification: (block, asleep) = (.user, false)
+    case .init("com.apple.screenIsLocked"): (block, asleep) = (.lock, true)
+    default: (block, asleep) = (.lock, false)
+    }
+    if asleep {
+      recovery.suspend(block)
+      suspending = running
+      session?.stop()
+      if reviewing { edit() }
+      schedule()
+    } else {
+      recovery.wake(block, now: clockNow())
+      if !recovery.pending && !running && window?.isVisible != true
+        && (block == .user || block == .lock)
+      {
+        schedule()
+      }
+    }
+  }
+  private func attemptRecovery() {
+    switch recovery.step(clockNow()) {
+    case .waiting: return
+    case .expired:
+      phaseItem?.title = "Resume paused"
+      stopItem?.isEnabled = false
+      message =
+        "Saved desktop paused. Check the connected screens and Screen Recording access before trying again."
+    case .check:
+      guard let record = Restore.saved, saved.contains(record.profile),
+        let request = record.request(profiles: saved)
+      else { return }
+      registerShortcut()
+      guard registered else { return }
+      // Consume before launch. A crash, failed frame or missed Keep must not replay.
+      do { try Restore.clear() } catch { return }
+      recovery.cancel()
+      pauseItem?.isEnabled = false
+      resuming = record
+      crop = request.crop
+      density = request.scale
+      launch(request)
+    }
+  }
   @objc func changed() {
     guard !running else { return }
     // WindowServer can announce a refresh with the same geometry.
@@ -122,7 +234,12 @@ import SwiftUI
     if visible { show() }
   }
   @objc func show() {
-    guard !running else { return }
+    guard !running, recovery.awake else { return }
+    recovery.cancel()
+    if phaseItem?.title == "Checking saved desktop…" { phaseItem?.title = "Resume paused" }
+    stopItem?.isEnabled = false
+    registerShortcut()
+    permission = CGPreflightScreenCaptureAccess()
     guard let s = NSScreen.panel else {
       message = "Open the built-in display first."
       return
@@ -188,7 +305,7 @@ import SwiftUI
     message = ""
   }
   func shortcut() {
-    if running { stop() } else if reviewing && registered { tested = true }
+    if running || recovery.pending { stop() } else if reviewing && registered { tested = true }
   }
   func grant() {
     permission = CGRequestScreenCaptureAccess()
@@ -210,23 +327,47 @@ import SwiftUI
       crop: crop, original: approved, panel: s.number, pixels: area, scale: density,
       start: clockNow())
     edit()
+    disarm()
+    guard Restore.saved == nil else { return }
+    launch(request)
+  }
+  private func launch(_ request: Request) {
     do {
       session = try Session(request: request)
+      verifiedLayout = nil
+      phaseItem?.title = "Trial · choose Keep within 30 seconds"
       setSave(nil)
       running = true
       stopItem?.isEnabled = true
       window?.orderOut(nil)
-    } catch { message = error.localizedDescription }
+    } catch {
+      resuming = nil
+      phaseItem?.title = "Trial unavailable"
+      stopItem?.isEnabled = false
+      message = error.localizedDescription
+    }
   }
-  @objc func stop() { session?.stop() }
+  @objc func stop() {
+    disarm()
+    stopItem?.isEnabled = running
+    session?.stop()
+  }
   func tick() {
-    guard let session, !checking else { return }
+    guard let session else {
+      if recovery.pending { attemptRecovery() }
+      return
+    }
+    guard !checking else { return }
     if session.process.isRunning {
       session.beat()
-      if session.verified && last == nil
-        && !saved.contains(Profile(crop: session.request.crop, density: session.request.scale))
-      {
+      if session.verified && verifiedLayout == nil && !session.stopping {
+        verifiedLayout = Restore(session.request)
+        phaseItem?.title = "Desktop active"
         setSave(Profile(crop: session.request.crop, density: session.request.scale))
+        if let resuming, resuming == verifiedLayout {
+          self.resuming = nil
+          save()
+        }
       }
       return
     }
@@ -240,7 +381,10 @@ import SwiftUI
       self.session = nil
       checking = false
       running = false
-      stopItem?.isEnabled = false
+      saveItem?.title = "Save verified profile"
+      resuming = nil
+      stopItem?.isEnabled = recovery.pending
+      if !recovery.pending { phaseItem?.title = "Standby" }
       if !restored {
         message = "Layout differs from before. Check Displays in System Settings."
       } else if session.stopping || session.process.terminationStatus == 0 {
@@ -256,6 +400,17 @@ import SwiftUI
         quitPending = false
         NSApp.reply(toApplicationShouldTerminate: false)
       }
+      if suspending || recovery.pending {
+        suspending = false
+        return
+      }
+      if session.verified && !session.stopping
+        && session.process.terminationReason == .uncaughtSignal && restored
+      {
+        schedule()
+        if recovery.pending { return }
+      }
+      if !restored { setSave(nil) }
       show()
     }
   }
@@ -273,6 +428,8 @@ import SwiftUI
     last = p
     canSave = p != nil
     saveItem?.isEnabled = canSave
+    saveItem?.title =
+      managed && running ? "Save verified profile & resume" : "Save verified profile"
   }
   @objc func save() {
     guard let last else { return }
@@ -281,6 +438,17 @@ import SwiftUI
     if let data = try? JSONEncoder().encode(saved) {
       UserDefaults.standard.set(data, forKey: "verified.v1")
       message = "Saved. Choose this layout under Presets."
+      if managed, running, session?.verified == true, session?.stopping == false,
+        let verifiedLayout, verifiedLayout.profile == last
+      {
+        do {
+          try verifiedLayout.arm()
+          pauseItem?.isEnabled = true
+          phaseItem?.title = "Saved · resume enabled"
+          message =
+            "Saved. CX will retry this desktop after login or wake. Choose Keep within 30 seconds."
+        } catch { message = "Preset saved. Could not enable resume." }
+      }
       setSave(nil)
     }
   }
