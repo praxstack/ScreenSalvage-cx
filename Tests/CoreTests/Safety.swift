@@ -101,3 +101,18 @@ extension Safety {
     XCTAssertTrue(h.healthy(now: 28))
   }
 }
+extension Safety {
+  func testPlaceOutsideExistingScreens() throws {
+    let laptop = CGRect(x: 0, y: 0, width: 1920, height: 1243)
+    let external = CGRect(x: 1920, y: 163, width: 1920, height: 1080)
+    let size = CGSize(width: 2068, height: 1219)
+    for group in [
+      [laptop, external], [external, laptop], [laptop, external.offsetBy(dx: -3840, dy: -500)],
+    ] {
+      let v = try XCTUnwrap(Placement.extensionFrame(around: group, size: size))
+      XCTAssertEqual(v.maxX, group.map(\.minX).min())
+      XCTAssertTrue(group.allSatisfy({ $0.intersection(v).isEmpty }))
+      XCTAssertTrue(group.contains { $0.minX == v.maxX && $0.minY + 8 == v.maxY })
+    }
+  }
+}

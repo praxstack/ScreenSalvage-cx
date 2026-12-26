@@ -55,7 +55,7 @@ import Core
     guard active, lease.accept(.keep, now: clockNow()), wire.send(2) else { exit(21) }
     banner?.orderOut(nil)
   }
-  private func verify() -> Bool {
+  private func verify(requireOrigins: Bool = true) -> Bool {
     guard let now = snapshot(), now.count == request.original.count + 1,
       let state = now[display], state.pixels == request.resolution,
       state.bounds.width * 2 == state.pixels.width, state.bounds.height * 2 == state.pixels.height,
@@ -66,9 +66,36 @@ import Core
       guard let present = now[id], present.pixels == prior.pixels, present.mode == prior.mode,
         prior.bounds.size == present.bounds.size
       else { return false }
-      if request.original.count > 1 && present != prior { return false }
+      if requireOrigins && request.original.count > 1 && present != prior { return false }
     }
     return true
+  }
+  private func arrangeExtended() async throws {
+    guard let originalMain = request.original.first(where: { $0.value.main })?.key,
+      originalMain == CGMainDisplayID(), verify(requireOrigins: false),
+      let slot = Placement.extensionFrame(
+        around: request.original.values.map(\.bounds),
+        size: CGDisplayBounds(display).size)
+    else { exit(35) }
+    var config: CGDisplayConfigRef?
+    guard CGBeginDisplayConfiguration(&config) == .success, let cfg = config else { exit(36) }
+    // WindowServer may insert our display between two physical displays.
+    // Move it out first and put every original back in the same atomic commit.
+    let positions =
+      [(display, slot.origin)] + request.original.map { ($0.key, $0.value.bounds.origin) }
+    for (number, point) in positions {
+      guard CGConfigureDisplayOrigin(cfg, number, Int32(point.x), Int32(point.y)) == .success
+      else {
+        CGCancelDisplayConfiguration(cfg)
+        exit(36)
+      }
+    }
+    guard CGCompleteDisplayConfiguration(cfg, .forAppOnly) == .success else { exit(36) }
+    for _ in 0..<24 {
+      if verify(), CGDisplayBounds(display) == slot { return }
+      try await Task.sleep(for: .milliseconds(75))
+    }
+    exit(35)
   }
   private func promote() {
     var config: CGDisplayConfigRef?
@@ -93,11 +120,22 @@ import Core
     display = createDesktop(UInt32(size.width), UInt32(size.height))
     guard display != 0, request.original[display] == nil else { exit(31) }
     for _ in 0..<50 {
-      if verify() { break }
+      if verify(requireOrigins: false) { break }
       try await Task.sleep(for: .milliseconds(80))
     }
-    guard verify(), CGMainDisplayID() == request.original.first(where: { $0.value.main })?.key
-    else { exit(31) }
+    guard verify(requireOrigins: false) else {
+      if let state = snapshot()?[display],
+        state.pixels != size
+          || state.bounds.size != CGSize(width: size.width / 2, height: size.height / 2)
+      {
+        exit(31)
+      }
+      exit(35)
+    }
+    guard CGMainDisplayID() == request.original.first(where: { $0.value.main })?.key else {
+      exit(35)
+    }
+    if request.original.count > 1 { try await arrangeExtended() }
     video.view.wantsLayer = true
     video.view.layer?.contentsGravity = .resizeAspect
     try await video.start(display, size: size)

@@ -108,6 +108,12 @@ import SwiftUI
   @objc func quit() { NSApp.terminate(nil) }
   @objc func changed() {
     guard !running else { return }
+    // WindowServer can announce a refresh with the same geometry.
+    if reviewing, let approved, snapshot() == approved, let s = NSScreen.panel,
+      s.frame == layout.frame, s.geometry.ceiling == layout.ceiling
+    {
+      return
+    }
     let visible = window?.isVisible == true
     if reviewing {
       edit()
@@ -125,13 +131,13 @@ import SwiftUI
     multi = NSScreen.screens.count > 1
     if window == nil {
       let w = NSWindow(
-        contentRect: .init(x: 0, y: 0, width: 678, height: 396), styleMask: [.titled, .closable],
+        contentRect: .init(x: 0, y: 0, width: 752, height: 446), styleMask: [.titled, .closable],
         backing: .buffered, defer: false)
       w.title = "ScreenSalvage CX"
       w.isReleasedWhenClosed = false
       w.isRestorable = false
       w.contentView = NSHostingView(rootView: Editor(model: self))
-      w.setContentSize(.init(width: 678, height: 396))
+      w.setContentSize(.init(width: 752, height: 446))
       window = w
       NotificationCenter.default.addObserver(
         self, selector: #selector(edit), name: NSWindow.willCloseNotification, object: w)
@@ -140,7 +146,7 @@ import SwiftUI
     if !s.supported {
       message = "Trial requires a 2880 × 1864 built-in panel in a full-height mode."
     }
-    window?.setFrameTopLeftPoint(.init(x: s.visibleFrame.maxX - 700, y: s.visibleFrame.maxY - 22))
+    window?.setFrameTopLeftPoint(.init(x: s.visibleFrame.maxX - 774, y: s.visibleFrame.maxY - 22))
     window?.makeKeyAndOrderFront(nil)
     NSApp.activate(ignoringOtherApps: true)
   }

@@ -5,7 +5,7 @@ struct MapView: View {
   @Bindable var model: Controller
   @State private var initial: Crop?
   @FocusState private var focus: Bool
-  private let k = 0.125
+  private let k = 388.0 / 2880
   private func scaled(_ r: CGRect) -> CGRect {
     CGRect(x: r.minX * k, y: r.minY * k, width: r.width * k, height: r.height * k)
   }
@@ -16,7 +16,8 @@ struct MapView: View {
     let p = value.startLocation
     let q = value.location
     model.crop = base.dragged(
-      start: .init(x: p.x / k, y: p.y / k), end: .init(x: q.x / k, y: q.y / k), tolerance: 80)
+      start: .init(x: (p.x - 8) / k, y: (p.y - 8) / k),
+      end: .init(x: (q.x - 8) / k, y: (q.y - 8) / k), tolerance: 80)
   }
   private func nudge(_ direction: MoveCommandDirection) {
     let delta: CGFloat = NSEvent.modifierFlags.contains(.shift) ? 10 : 1
@@ -35,46 +36,41 @@ struct MapView: View {
     let r = scaled(model.crop.raw)
     Canvas { ctx, size in
       let bounds = CGRect(origin: .zero, size: size)
-      ctx.fill(Path(bounds), with: .color(Color(red: 0.105, green: 0.137, blue: 0.2)))
-      var stripes = Path()
-      for x in stride(from: -240, through: 360, by: 10) {
-        stripes.move(to: .init(x: x, y: 0))
-        stripes.addLine(to: .init(x: x + 240, y: 240))
+      ctx.fill(Path(bounds), with: .color(Color(red: 0.105, green: 0.109, blue: 0.135)))
+      var dots = Path()
+      for x in stride(from: 4, through: 388, by: 8) {
+        for y in stride(from: 4, through: 251, by: 8) {
+          dots.addEllipse(in: CGRect(x: Double(x), y: Double(y), width: 1.4, height: 1.4))
+        }
       }
-      ctx.stroke(stripes, with: .color(.orange.opacity(0.38)), lineWidth: 1.5)
+      ctx.fill(dots, with: .color(.white.opacity(0.23)))
       if let region = model.area {
         let safe = scaled(region)
-        ctx.fill(
-          Path(safe),
-          with: .linearGradient(
-            .init(colors: [
-              Color(red: 0.04, green: 0.35, blue: 0.39), Color(red: 0.06, green: 0.22, blue: 0.34),
-            ]), startPoint: safe.origin, endPoint: .init(x: safe.maxX, y: safe.maxY)))
-        ctx.stroke(Path(safe), with: .color(.mint.opacity(0.8)), lineWidth: 1)
-        ctx.draw(
-          Text("Usable desktop").font(.headline).foregroundStyle(.white),
-          at: .init(x: safe.midX, y: safe.midY - 9))
-        ctx.draw(
-          Text("\(Int(region.width)) × \(Int(region.height)) px").font(.callout.monospacedDigit())
-            .foregroundStyle(.mint), at: .init(x: safe.midX, y: safe.midY + 11))
+        Landscape.draw(ctx, in: safe)
       }
-      ctx.fill(
-        Path(roundedRect: CGRect(x: 162, y: -6, width: 36, height: 13), cornerRadius: 4),
-        with: .color(.black))
-      ctx.stroke(Path(r), with: .color(.white), lineWidth: 1.6)
-      for x in [r.minX, r.midX, r.maxX] {
-        for y in [r.minY, r.midY, r.maxY] where x != r.midX || y != r.midY {
-          let handle = Path(
-            roundedRect: CGRect(
-              x: min(351, max(1, x - 4)), y: min(224, max(1, y - 4)), width: 8, height: 8),
-            cornerRadius: 2)
-          ctx.fill(handle, with: .color(.white))
-          ctx.stroke(handle, with: .color(.black.opacity(0.45)), lineWidth: 1)
+      let notch = CGRect(x: size.width / 2 - 19, y: -4, width: 38, height: 11)
+      ctx.fill(Path(roundedRect: notch, cornerRadius: 4), with: .color(.black))
+      ctx.stroke(
+        Path(r), with: .color(model.area == nil ? .orange : .white.opacity(0.83)), lineWidth: 1)
+      if !model.reviewing {
+        for x in [r.minX, r.midX, r.maxX] {
+          for y in [r.minY, r.midY, r.maxY] where x != r.midX || y != r.midY {
+            let handle = Path(
+              roundedRect: CGRect(
+                x: min(size.width - 6, max(0, x - (x == r.midX ? 9 : 3))),
+                y: min(size.height - 6, max(0, y - (y == r.midY ? 9 : 3))),
+                width: x == r.midX ? 18 : 6, height: y == r.midY ? 18 : 6), cornerRadius: 3)
+            ctx.stroke(handle, with: .color(.black.opacity(0.52)), lineWidth: 2)
+            ctx.fill(handle, with: .color(.white))
+          }
         }
       }
     }
-    .frame(width: 360, height: 233)
-    .clipShape(.rect(cornerRadius: 7))
+    .frame(width: 388, height: 1864 * k)
+    .padding(8)
+    .background(.black, in: .rect(cornerRadius: 16))
+    .overlay { RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.22), lineWidth: 1) }
+    .shadow(color: .black.opacity(0.25), radius: 9, y: 6)
     .contentShape(Rectangle())
     .gesture(DragGesture(minimumDistance: 0).onChanged(drag).onEnded { _ in initial = nil })
     .focusable().focused($focus).onMoveCommand(perform: nudge)

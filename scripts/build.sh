@@ -26,6 +26,6 @@ for bundle in "$app" "$stop"; do
     fi
     iconutil -c icns .build/Art.iconset -o "$bundle/Contents/Resources/Art.icns"
     plutil -insert CFBundleIconFile -string Art "$bundle/Contents/Info.plist"
-    codesign --force --sign - "$bundle"
+    codesign --force --timestamp=none --sign "${SIGN_IDENTITY:--}" "$bundle"
     codesign --verify --strict "$bundle"
 done

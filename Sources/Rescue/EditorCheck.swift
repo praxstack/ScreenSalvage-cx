@@ -7,7 +7,7 @@
     let view = NSHostingView(
       rootView: Editor(model: model).background(Color(nsColor: .windowBackgroundColor)))
     let panel = NSWindow(
-      contentRect: .init(x: 0, y: 0, width: 678, height: 396), styleMask: [.borderless],
+      contentRect: .init(x: 0, y: 0, width: 752, height: 446), styleMask: [.borderless],
       backing: .buffered, defer: false)
     panel.contentView = view
     for stage in ["crop", "review"] {
