@@ -10,6 +10,8 @@ A free, local macOS utility for a 15-inch MacBook Air with damage along the left
 
 The public preview is ad hoc signed and unnotarized. macOS may block the download. Keep Gatekeeper enabled. You can build from source below. Copy **both** apps into your home Applications folder.
 
+**Upgrading to 0.3.1.** Leave an existing ScreenSalvage desktop running until you are ready to switch. CX blocks Preview, Start and automatic recovery while it detects the other app or its desktop. Idle CX leaves the emergency shortcut available. After changing builds, verify and save the layout again to restore automatic resume.
+
 ## Calibrate in 60 seconds
 
 1. **0–15 s** · Open **ScreenSalvage CX**. Start with **Conservative** for roughly 2 inches left and 3 inches bottom. Drag the white handles to match the damage. Drag inside to move or draw from the dotted area to replace the rectangle. Arrows move one pixel and Shift-Arrows move ten. The fields also accept points.
@@ -27,6 +29,7 @@ With both apps in `~/Applications`, quit CX, then run `./scripts/login-cx.sh ena
 - CX ends the display session before sleep, lock or user switching. When you return it waits five seconds, then checks readiness up to five times over about a minute. The screen identities, positions, modes, app build, crop, shortcut and capture permission must still match. A changed setup stays in standby.
 - Each automatic attempt consumes the resume request before launch. Click **Keep** within 30 seconds to rearm it. A failed attempt, timeout, **Stop**, **Disable automatic resume** or **Quit ScreenSalvage CX** leaves recovery off until another verified save. The separate Stop app also cancels pending recovery.
 - A per-user LaunchAgent restarts failed controllers. A separate watchdog checks the main thread with a 20-second limit. Four launches within two minutes stop the job. After two minutes, run `launchctl kickstart "gui/$(id -u)/org.praxstack.ScreenSalvageCX"` or log in again. Intentional quit stays stopped until login or a manual launch. A manual launch alone does not start the supervisor.
+- CX archives malformed start history, disables automatic resume and checks a separate restart counter. If storage is unavailable, check the menu-bar warning and restart CX after fixing storage.
 - Login standby starts after signing in. It cannot run at FileVault unlock or before login. It restores a layout, not unsaved work or individual app windows.
 
 ## How it works
@@ -35,14 +38,14 @@ On the laptop alone the trial requests an app-lifetime main-display change after
 
 The real pointer moves to the virtual display. If it slips onto the physical panel, click the image once to return it to the corresponding position, then click normally. Bring apps forward with Command-Tab and open a new window there. Existing windows, Spaces, Dock placement and fullscreen behavior remain under macOS control. ScreenSalvage does not move individual app windows.
 
-The menu-bar controller holds the emergency shortcut. A separate, short-lived process owns the virtual display. They exchange heartbeats, each enforcing the 30-second deadline until Keep. Either process failing should end the trial. The controller compares display origins, modes and primary ID after exit. If you see a mismatch, check System Settings → Displays. The Stop utility quits ScreenSalvage CX only. It does not reset unrelated system settings.
+The controller holds the emergency shortcut during preview, a trial or an awake recovery attempt. A separate, short-lived process owns the virtual display. They exchange heartbeats, each enforcing the 30-second deadline until Keep. Either process failing should end the trial. The controller compares display origins, modes and primary ID after exit. If you see a mismatch, check System Settings → Displays. The Stop utility quits ScreenSalvage CX only. It does not reset unrelated system settings.
 
 ## Build locally
 
 Use Apple Silicon, macOS 15 or later and an Xcode toolchain with Swift 6.2 or later. No package downloads, developer account or paid signing required.
 
 ```sh
-swift test
+./scripts/check-cx.sh
 ./scripts/build.sh
 open "dist/ScreenSalvage CX.app"
 ```

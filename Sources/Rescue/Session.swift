@@ -9,8 +9,18 @@ import Core
   private var lease: Lease
   private let wire: Wire
   var verified: Bool { lease.kept }
-  var stopping = false
-  init(request: Request, probe: Bool = false) throws {
+  private(set) var stopping = false
+  private(set) var requestedStop = false
+  var interrupted: Bool {
+    precondition(!process.isRunning)
+    return !requestedStop
+      && (process.terminationReason == .uncaughtSignal
+        || process.terminationStatus == 21)
+  }
+  func shouldRetry(afterRollback restored: Bool) -> Bool {
+    restored && verified && interrupted
+  }
+  init(request: Request, probe: Bool = false, fixture: String? = nil) throws {
     self.request = request
     self.lease = Lease(now: request.start)
     wire = Wire(
@@ -22,6 +32,9 @@ import Core
     process.arguments = [
       probe ? "--dry-child" : "--session", try JSONEncoder().encode(request).base64EncodedString(),
     ]
+    #if DEBUG
+      if let fixture { process.arguments = ["--fixture-worker", fixture] }
+    #endif
     // Queue the start byte before spawning. The child reads a nonblocking pipe.
     guard wire.send(1) else { throw CocoaError(.fileWriteUnknown) }
     try process.run()
@@ -31,14 +44,23 @@ import Core
   }
   func beat() {
     guard !stopping else { return }
-    if !wire.poll(&lease, now: clockNow(), allowKeep: true) || !wire.send(1) { stop() }
+    if !wire.poll(&lease, now: clockNow(), allowKeep: true) || !wire.send(1) { finish() }
   }
   func stop() {
+    // A deliberate Stop wins even when EOF has already started cleanup.
+    requestedStop = true
+    finish()
+  }
+  private func finish() {
     guard !stopping else { return }
     stopping = true
     try? upstream.fileHandleForWriting.close()
-    if process.isRunning { process.terminate() }
+    // EOF can precede Process reporting a clean exit or a specific failure.
+    // Give the child time to publish that status before turning it into a signal.
+    if requestedStop && process.isRunning { process.terminate() }
     Task { [process] in
+      try? await Task.sleep(for: .milliseconds(120))
+      if process.isRunning { process.terminate() }
       try? await Task.sleep(for: .milliseconds(700))
       if process.isRunning { kill(process.processIdentifier, SIGKILL) }
     }

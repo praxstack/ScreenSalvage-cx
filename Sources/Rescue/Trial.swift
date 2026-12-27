@@ -125,6 +125,7 @@ import Core
       [1.0, 1.25, 1.5].contains(request.scale)
     else { exit(30) }
     let size = request.resolution
+    guard !DesktopConflict.active else { exit(38) }
     display = createDesktop(UInt32(size.width), UInt32(size.height))
     guard display != 0, request.original[display] == nil else { exit(31) }
     for _ in 0..<50 {
@@ -143,6 +144,7 @@ import Core
     guard CGMainDisplayID() == request.original.first(where: { $0.value.main })?.key else {
       exit(35)
     }
+    guard !DesktopConflict.active else { exit(38) }
     if request.original.count > 1 { try await arrangeExtended() }
     video.view.wantsLayer = true
     video.view.layer?.contentsGravity = .resizeAspect
@@ -150,6 +152,7 @@ import Core
     guard verify() else { exit(35) }
     if request.original.count == 1 {
       try await video.close()
+      guard !DesktopConflict.active else { exit(38) }
       promote()
       try await Task.sleep(for: .milliseconds(500))
       guard CGMainDisplayID() == display, verify(),

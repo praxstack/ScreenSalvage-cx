@@ -5,6 +5,14 @@ public struct LaunchBudget: Codable {
   private var boot = ""
   private var starts: [Double] = []
   public init() {}
+  func isValid(boot current: String, now: Double) -> Bool {
+    !boot.isEmpty && (1...3).contains(starts.count) && starts == starts.sorted()
+      && starts.allSatisfy { $0.isFinite && $0 >= 0 && (boot != current || $0 <= now) }
+  }
+  func isStricter(than other: LaunchBudget) -> Bool {
+    if starts.count != other.starts.count { return starts.count > other.starts.count }
+    return other.starts.lexicographicallyPrecedes(starts)
+  }
   public mutating func admit(boot: String, now: Double) -> Bool {
     guard !boot.isEmpty, now.isFinite, now >= 0 else { return false }
     if boot != self.boot {

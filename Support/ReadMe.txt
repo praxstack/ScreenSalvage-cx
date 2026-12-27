@@ -1,4 +1,4 @@
-ScreenSalvage CX     /     0.3.0 preview
+ScreenSalvage CX     /     0.3.1 preview
 
 For a 15-inch Apple silicon MacBook Air with a 2880 × 1864 built-in
 panel. Requires macOS 15 or later. The private display API can change.
@@ -6,6 +6,10 @@ panel. Requires macOS 15 or later. The private display API can change.
 This preview is ad hoc signed and has not been notarized. macOS may
 block it. Keep Gatekeeper enabled. Source and local build instructions
 are at https://github.com/praxstack/ScreenSalvage-cx
+
+CX stays idle when the other ScreenSalvage desktop is in use.
+Keep your working desktop in place until you are ready to switch.
+After upgrading, verify and save your layout again to enable resume.
 
 1. Save your work. Copy both apps to Applications in your home folder.
    Open ScreenSalvage CX. Keep Stop ScreenSalvage CX within reach.

@@ -5,6 +5,7 @@ Exercise recovery with a disposable launchd service. No real login, power
 transition, display trial, or installed LaunchAgent is involved.
 """
 
+import json
 import os
 import plistlib
 import re
@@ -95,6 +96,27 @@ class SmokeJob:
         self.expect_stopped(4)
         print("PASS fourth launch blocked and stayed stopped", flush=True)
 
+    def damaged_history(self):
+        pid = self.ready(1)
+        primary = self.state / "starts.json"
+        invalid = self.state / "starts.json.invalid"
+        if invalid.read_bytes() != b"{" or (self.state / "resume-v1.json").exists():
+            raise AssertionError("Corruption must be archived and automatic resume disabled")
+        if len(json.loads(primary.read_text())["starts"]) != 1:
+            raise AssertionError("Repair did not charge the first launch")
+        print(f"PASS malformed history reached standby PID {pid}, disarmed and archived", flush=True)
+        for run in (2, 3):
+            primary.write_bytes(b"{")
+            self.signal(pid, "SIGKILL")
+            pid = self.ready(run, pid)
+            if len(json.loads(primary.read_text())["starts"]) != run:
+                raise AssertionError("Repair reset the restart limit")
+        primary.write_bytes(b"{")
+        self.signal(pid, "SIGKILL")
+        until("guard after repeated corruption", (self.state / "blocked").is_file)
+        self.expect_stopped(4)
+        print("PASS repeated damage retained the restart limit", flush=True)
+
     def clean_quit(self):
         pid = self.ready(1)
         (self.state / "quit").touch()
@@ -104,6 +126,9 @@ class SmokeJob:
     def run(self, scenario):
         self.state = self.plist.parent / scenario.__name__
         self.state.mkdir()
+        if scenario == self.damaged_history:
+            (self.state / "starts.json").write_bytes(b"{")
+            (self.state / "resume-v1.json").write_bytes(b"fixture")
         self.argv = [str(RESCUE), "--cx-smoke", str(self.state)]
         self.plist.write_bytes(plistlib.dumps({
             "Label": self.label,
@@ -142,6 +167,7 @@ def main():
         print(f"Testing {job.target}", flush=True)
         job.run(job.recovery)
         job.run(job.clean_quit)
+        job.run(job.damaged_history)
 
 
 if __name__ == "__main__":

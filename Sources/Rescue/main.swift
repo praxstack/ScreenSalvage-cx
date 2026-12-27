@@ -16,6 +16,19 @@ if arguments.count == 3 && arguments[1] == "--cx-smoke" {
   RunLoop.main.run()
   exit(0)
 }
+#if DEBUG
+  if arguments.count == 3 && arguments[1] == "--fixture-worker" { fixtureWorker(arguments[2]) }
+  if arguments.contains("--check-lifecycle") {
+    Task { @MainActor in
+      do { try await checkLifecycle() } catch {
+        print(error)
+        exit(55)
+      }
+    }
+    RunLoop.main.run()
+    exit(55)
+  }
+#endif
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory)
 #if DEBUG
@@ -30,7 +43,8 @@ if arguments.count == 3 && ["--session", "--dry-child"].contains(arguments[1]) {
   trial.start(dry: arguments[1] == "--dry-child")
   withExtendedLifetime(trial) { app.run() }
 } else if arguments.contains("--probe") {
-  guard let s = NSScreen.panel, s.supported, let area = s.geometry.region(Crop()),
+  guard !DesktopConflict.active, let s = NSScreen.panel, s.supported,
+    let area = s.geometry.region(Crop()),
     let before = snapshot(),
     hasDisplayAPI(), registerStop({})
   else { exit(10) }
@@ -58,8 +72,7 @@ if arguments.count == 3 && ["--session", "--dry-child"].contains(arguments[1]) {
   app.run()
 } else {
   do { try Supervisor.shared.start() } catch {
-    NSLog("CX failed to initialize recovery state: %@", error.localizedDescription)
-    exit(0)
+    Supervisor.shared.reportStartupFailure(error)
   }
   app.delegate = Controller.shared
   app.run()
