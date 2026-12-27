@@ -1,4 +1,5 @@
 #include <stdbool.h>
+bool unregisterStop(void);
 bool hasDisplayAPI(void);
 bool registerStop(void (*callback)(void));
 #include <stdint.h>

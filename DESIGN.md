@@ -5,7 +5,7 @@ Window confinement cannot move system menus, native Spaces, or fullscreen conten
 ## Before any switch
 
 - Upper-right editor within a conservative 2-inch left, 3-inch bottom exclusion on a 2880 × 1864 panel. Use physical pixels as source of truth. Convert by actual logical width and height separately. Respect the menu bar, notch and a user buffer. Eight handles, move, draw, numeric fields, presets, arrows, true-size outline and explicit review.
-- Register a global Carbon shortcut (Control Option Command S). Require a delivered matching hotkey during manual preview before verification. A saved resume must register the same shortcut again. No synthetic proof. Fail closed on collision, capture denial, unrecognized hardware or mirrored topology. Normal macOS consent only.
+- Check for the other ScreenSalvage app and its display before preview, startup and worker display changes. Register Control Option Command S only for preview, an active session or awake recovery. Release it on return to standby. Require a delivered matching hotkey during manual preview before verification. A saved resume must register the same shortcut again. No synthetic proof. Fail closed on collision, capture denial, unrecognized hardware or mirrored topology. Normal macOS consent only.
 - An explicit Start or a matching previously verified resume record can launch a trial. A separate disposable process owns the virtual display and all temporary configuration. Controller retains the shortcut and can terminate its own child. Child has a monotonic trial deadline and requires live controller heartbeats over a private pipe, even after Keep. Parent enforces timeout independently. EOF, screen loss, missing first frame, sleep and stream failure stop the session. No persistent display configuration. On exit compare original physical origins, main ID and modes, surface mismatches. Never disable, capture exclusively, blank, mirror or rescale the panel.
 
 ## While running
@@ -22,6 +22,9 @@ Proof run on Apple Silicon, macOS 27.3.1, Xcode 27.3, Swift 6.4.4. Three XCTest 
 
 ## Recovery contract
 
-A per-user Aqua LaunchAgent runs only the CX binary. Successful exits stay stopped. An exclusive process lock prevents concurrent controllers. A boot-specific, monotonic start history, a launchd throttle and a main-thread heartbeat bound failure loops. The watchdog never takes a PID argument. It checks its live parent, executable and inherited pipes.
+A per-user Aqua LaunchAgent runs only the CX binary. Successful exits stay stopped. An exclusive process lock prevents concurrent controllers. Two atomic copies of boot-specific start history, a launchd throttle and a main-thread heartbeat bound failure loops. The watchdog never takes a PID argument. It checks its live parent, executable and inherited pipes.
 
 The manual preset list cannot initiate a display change by itself. A separate, atomically written resume record binds the verified crop and scale to the build, panel UUID, original screen UUIDs, display modes, positions, main flag and resulting rectangle. Only an active verified save can create it. Sleep, display sleep, lock and inactive user sessions suspend recovery independently. Preflight also checks the current console session, conflicting ScreenSalvage app, screen capture permission and registered emergency shortcut. A retry consumes the record before spawning the worker. A fresh Keep can rearm the previous choice. The controller never permanently configures a display.
+
+
+A damaged history file is archived with an `.invalid` extension. Recovery is disarmed before the history is rebuilt. Storage errors put CX in standby. After a worker exits, intentional Stop overrides a simultaneous transport failure. A short grace period lets an exiting worker report its status after pipe closure. Only a verified interruption followed by a matching display snapshot can trigger crash recovery, with the normal saved-profile checks still required.

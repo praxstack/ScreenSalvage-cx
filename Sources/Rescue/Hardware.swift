@@ -57,3 +57,14 @@ struct Request: Codable {
   }
 }
 func clockNow() -> Double { ProcessInfo.processInfo.systemUptime }
+
+/// A desktop may outlive the other application's process briefly during rollback.
+@MainActor enum DesktopConflict {
+  static let message =
+    "ScreenSalvage is in use. CX will stay idle until the other desktop is closed."
+  static var active: Bool {
+    !NSRunningApplication.runningApplications(withBundleIdentifier: "local.screensalvage.app")
+      .isEmpty
+      || NSScreen.screens.contains { $0.localizedName == "ScreenSalvage" }
+  }
+}

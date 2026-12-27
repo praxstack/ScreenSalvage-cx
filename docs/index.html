@@ -6,7 +6,7 @@
   <meta name="description" content="ScreenSalvage CX is a free, local macOS preview for using the healthy rectangle of a damaged MacBook display.">
   <meta name="theme-color" content="#101315">
   <title>ScreenSalvage CX · Keep the good pixels</title>
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=0.3.1">
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -28,7 +28,7 @@
   <main id="main">
     <section class="hero shell" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="kicker"><span class="status-dot" aria-hidden="true"></span> Local macOS utility <span class="slash">/</span> v0.3.0</p>
+        <p class="kicker"><span class="status-dot" aria-hidden="true"></span> Local macOS utility <span class="slash">/</span> v0.3.1</p>
         <h1 id="hero-title">Keep the<br><em>good pixels.</em></h1>
         <p class="hero-lede">Black bars along the edge of your screen? Draw around the damage and try a smaller Retina desktop on the part that still works.</p>
         <div class="hero-actions">
@@ -69,7 +69,7 @@
         <p class="eyebrow">01 / Interactive demo</p>
         <h2 id="demo-title">How much screen<br>can you use?</h2>
         <p>Try a layout here. The numbers show the usable pixels on a 2880 × 1864 panel. The app adds space for the notch and your chosen safety inset.</p>
-        <p class="callout"><span class="callout-icon" aria-hidden="true">↔</span><span><strong>Try the crop.</strong> Drag the frame, grab a corner, or focus it and use the arrow keys. This demo leaves your Mac’s settings alone.</span></p>
+        <p class="callout"><span class="callout-icon" aria-hidden="true">↔</span><span><strong>Try the crop.</strong> Drag the frame or a corner. Arrow keys move it. Hold Option or Alt to resize. This demo leaves your Mac’s settings alone.</span></p>
       </div>
       <div class="crop-demo" aria-label="Interactive safe rectangle demo">
         <div class="demo-topline"><span><i class="traffic traffic-red"></i><i class="traffic traffic-yellow"></i><i class="traffic traffic-green"></i></span><span class="demo-title">CX / calibration</span><span class="demo-counter" id="demo-counter">DEMO</span></div>
@@ -80,7 +80,7 @@
           <div class="demo-window demo-window-a" aria-hidden="true"><div class="window-head"></div><div class="window-lines"><i></i><i></i><i></i></div></div>
           <div class="demo-window demo-window-b" aria-hidden="true"><div class="window-head"></div><div class="window-chart"><i></i><i></i><i></i><i></i><i></i></div></div>
           <div class="damage-zone" aria-hidden="true"><span>panel damage</span></div>
-          <div class="crop-window" id="crop-window" tabindex="0" role="slider" aria-label="Safe rectangle. Use arrow keys to move it." aria-valuemin="0" aria-valuemax="100" aria-valuenow="22" aria-valuetext="Safe rectangle, 56 percent wide, 59 percent tall" aria-describedby="crop-help">
+          <div class="crop-window" id="crop-window" tabindex="0" role="slider" aria-label="Safe rectangle. Use arrow keys to move it." aria-valuemin="0" aria-valuemax="100" aria-valuenow="22" aria-valuetext="Safe rectangle, 56 percent wide, 59 percent tall" aria-describedby="crop-position crop-help">
             <span class="crop-caption">SAFE RECTANGLE <b id="crop-size">1612 × 1098</b></span>
             <span class="crop-cursor" aria-hidden="true"></span>
             <i class="handle nw" data-handle="nw" aria-hidden="true"></i><i class="handle n" data-handle="n" aria-hidden="true"></i><i class="handle ne" data-handle="ne" aria-hidden="true"></i>
@@ -89,14 +89,16 @@
           </div>
           <span class="damage-note" aria-hidden="true">avoid this area</span>
         </div>
-        <p class="sr-only" id="crop-help">Drag to move. Use Shift plus an arrow for a larger step. The frame stays inside the panel.</p>
+        <span class="sr-only" id="crop-position"></span>
+        <p class="sr-only" id="crop-help">Use arrows to move, Option or Alt with arrows to resize, and Shift for larger steps.</p>
+        <span id="crop-announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></span>
         <div class="demo-controls">
           <span class="control-label">Quick layout</span>
           <button type="button" class="preset-button" data-preset="conservative" aria-pressed="false">Conservative</button>
           <button type="button" class="preset-button active" data-preset="balanced" aria-pressed="true">Balanced</button>
           <button type="button" class="preset-button" data-preset="larger" aria-pressed="false">Larger</button>
         </div>
-        <div class="demo-status" role="status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="demo-status">Ready to preview · edges clear</span><span class="status-size" id="status-size">1612 × 1098 px</span></div>
+        <div class="demo-status"><span class="status-dot" aria-hidden="true"></span><span id="demo-status">Ready to preview · edges clear</span><span class="status-size" id="status-size">1612 × 1098 px</span></div>
       </div>
     </section>
 
@@ -122,13 +124,13 @@
     <section class="standby-section shell" aria-labelledby="standby-title">
       <div class="standby-card">
         <div class="standby-sticker" aria-hidden="true">OPTIONAL<br>MODE</div>
-        <div><p class="eyebrow">04 / Optional recovery</p><h2 id="standby-title">Ready at login.</h2><p>The optional login script starts CX quietly in the menu bar. After Keep, choose Save verified profile &amp; resume to use that layout again on wake or login.</p><p class="standby-note"><span class="status-dot" aria-hidden="true"></span> Every resume starts a fresh 30-second Keep trial. No verified save, no resume.</p></div>
+        <div><p class="eyebrow">04 / Optional recovery</p><h2 id="standby-title">Ready at login.</h2><p>The optional login script starts CX quietly in the menu bar. After Keep, choose Save verified profile &amp; resume to use that layout again on wake or login.</p><p class="standby-note"><span class="status-dot" aria-hidden="true"></span> Each resume gives you 30 seconds to choose Keep. After an upgrade, verify and save the layout again.</p></div>
         <a class="button button-dark" href="https://github.com/praxstack/ScreenSalvage-cx">View source + install script <span aria-hidden="true">↗</span></a>
       </div>
     </section>
 
     <section class="guide-section shell" id="guide" aria-labelledby="guide-title">
-      <div class="guide-intro"><p class="eyebrow">05 / Native macOS guide</p><h2 id="guide-title">Your first trial.</h2><p>Save your work first. Copy both apps into your home Applications folder. Keep Stop ScreenSalvage CX within reach.</p></div>
+      <div class="guide-intro"><p class="eyebrow">05 / Native macOS guide</p><h2 id="guide-title">Your first trial.</h2><p>Already using ScreenSalvage? CX stays idle while that desktop is running. Save your work before switching. Copy both CX apps into your home Applications folder and keep Stop ScreenSalvage CX within reach.</p></div>
       <div class="guide-list">
         <details open><summary><span>01</span><strong>Open and calibrate</strong><b aria-hidden="true">+</b></summary><p>Choose Conservative to start, then match the visible, healthy panel. Leave a safety inset around the damage and notch.</p></details>
         <details><summary><span>02</span><strong>Preview the outline</strong><b aria-hidden="true">+</b></summary><p>Choose Preview area and check all four mint edges. Go Back if a corner is too close to damaged pixels.</p></details>
@@ -141,11 +143,11 @@
       <div class="final-pixel" aria-hidden="true"><span></span><span></span><span></span></div>
       <p class="eyebrow">Ready when you are</p><h2 id="final-title">Give the good pixels<br>a second shift.</h2>
       <div class="hero-actions"><a class="button button-large button-mint" href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest/download/ScreenSalvage-CX.dmg">Download ScreenSalvage CX <span aria-hidden="true">↗</span></a><a class="text-link text-link-light" href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest">Read the release notes <span aria-hidden="true">→</span></a></div>
-      <p class="fine-print">v0.3.0 · free preview · unnotarized · source and checksums on GitHub</p>
+      <p class="fine-print">v0.3.1 · free preview · unnotarized · source and checksums on GitHub</p>
     </section>
   </main>
 
   <footer class="site-footer"><div class="shell footer-inner"><span>ScreenSalvage <b>CX</b> · a local macOS experiment</span><span><a href="https://github.com/praxstack/ScreenSalvage-cx">Source</a><a href="https://github.com/praxstack/ScreenSalvage-cx/releases/latest">Releases</a></span></div></footer>
-  <script src="site.js"></script>
+  <script src="site.js?v=0.3.1"></script>
 </body>
 </html>

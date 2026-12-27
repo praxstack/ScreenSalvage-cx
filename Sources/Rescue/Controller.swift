@@ -17,7 +17,9 @@ import SwiftUI
   var canSave = false
   var saved: [Profile] = []
   var area: CGRect? { layout.region(crop) }
-  var ready: Bool { tested && permission && reviewing && approved != nil && area != nil }
+  var ready: Bool {
+    registered && tested && permission && reviewing && approved != nil && area != nil
+  }
   @ObservationIgnored private var approved: Snapshot?
   @ObservationIgnored private var window: NSWindow?
   @ObservationIgnored private var outline: NSPanel?
@@ -37,11 +39,43 @@ import SwiftUI
   @ObservationIgnored private var suspending = false
   @ObservationIgnored private var pauseItem: NSMenuItem?
   @ObservationIgnored private var phaseItem: NSMenuItem?
-  private var managed: Bool { Supervisor.shared.managed }
+  private var managed: Bool { Supervisor.shared.managed && !Supervisor.shared.unavailable }
+
+  @ObservationIgnored private var releasePending = false
+  private func releaseIfIdle() {
+    guard
+      (registered || releasePending) && !running && !reviewing
+        && !(recovery.pending && recovery.awake)
+    else { return }
+    registered = false
+    releasePending = !unregisterStop()
+    if releasePending { phaseItem?.title = "Shortcut release failed · quit CX" }
+  }
+
+  @discardableResult private func canPrepare() -> Bool {
+    if Supervisor.shared.unavailable || DesktopConflict.active {
+      recovery.cancel()
+      stopItem?.isEnabled = running
+      edit()
+      message =
+        Supervisor.shared.unavailable
+        ? "CX storage or supervision unavailable. Check the menu bar and restart CX."
+        : DesktopConflict.message
+      phaseItem?.title =
+        Supervisor.shared.unavailable
+        ? (Supervisor.shared.notice ?? "Standby only") : "Other desktop in use"
+      return false
+    }
+    return true
+  }
 
   private func registerShortcut() {
+    #if DEBUG
+      if CommandLine.arguments.contains("--check-lifecycle") { return }
+    #endif
     if !registered {
       registered = registerStop({ MainActor.assumeIsolated { Controller.shared.shortcut() } })
+      if registered { releasePending = false }
     }
   }
   func applicationDidFinishLaunching(_ notification: Notification) {
@@ -58,6 +92,7 @@ import SwiftUI
     let menu = NSMenu()
     phaseItem = menu.addItem(withTitle: "Standby", action: nil, keyEquivalent: "")
     phaseItem?.isEnabled = false
+    if let notice = Supervisor.shared.notice { phaseItem?.title = notice }
     menu.addItem(.separator())
     for (name, action) in [
       ("Calibrate…", #selector(show)), ("Stop     ⌃⌥⌘S", #selector(stop)),
@@ -94,6 +129,8 @@ import SwiftUI
         name: .init(name), object: nil, suspensionBehavior: .deliverImmediately)
     }
     pauseItem?.isEnabled = Restore.saved != nil
+    if Supervisor.shared.unavailable { return }
+    if let notice = Supervisor.shared.notice { message = notice }
     if managed {
       let user = Restore.console
       if Restore.locked(user) { recovery.suspend(.lock) }
@@ -107,17 +144,19 @@ import SwiftUI
         Task {
           let before = snapshot()
           let first = window?.frame ?? .zero
-          guard registered, !ready, let area, layout.window(area).contains(first) else { exit(50) }
+          guard !registered, !ready, let area, layout.window(area).contains(first) else { exit(50) }
           preview()
           try? await Task.sleep(for: .milliseconds(550))
           print(
             "Editor", first, "outline", outline?.frame as Any, "eligible", approved != nil, "armed",
             tested)
-          guard reviewing, !tested, !ready, approved != nil, outline?.isVisible == true,
+          guard registered, reviewing, !tested, !ready, approved != nil, outline?.isVisible == true,
             outline?.frame == layout.window(area), snapshot() == before
           else { exit(51) }
           edit()
-          guard !reviewing, outline == nil, !ready, snapshot() == before else { exit(52) }
+          guard !registered, !reviewing, outline == nil, !ready, snapshot() == before else {
+            exit(52)
+          }
           exit(0)
         }
       }
@@ -148,6 +187,7 @@ import SwiftUI
   }
   @objc func disarm() {
     recovery.cancel()
+    releaseIfIdle()
     resuming = nil
     stopItem?.isEnabled = running
     do {
@@ -160,8 +200,10 @@ import SwiftUI
     }
   }
   private func schedule() {
-    guard managed, let record = Restore.saved, saved.contains(record.profile) else { return }
-    registerShortcut()
+    guard managed, let record = Restore.saved, saved.contains(record.profile),
+      !DesktopConflict.active, window?.isVisible != true
+    else { return }
+    if recovery.awake { registerShortcut() }
     recovery.schedule(clockNow())
     phaseItem?.title = "Checking saved desktop…"
     stopItem?.isEnabled = true
@@ -185,8 +227,10 @@ import SwiftUI
       session?.stop()
       if reviewing { edit() }
       schedule()
+      releaseIfIdle()
     } else {
       recovery.wake(block, now: clockNow())
+      if recovery.awake && recovery.pending && canPrepare() { registerShortcut() }
       if !recovery.pending && !running && window?.isVisible != true
         && (block == .user || block == .lock)
       {
@@ -198,6 +242,7 @@ import SwiftUI
     switch recovery.step(clockNow()) {
     case .waiting: return
     case .expired:
+      releaseIfIdle()
       phaseItem?.title = "Resume paused"
       stopItem?.isEnabled = false
       message =
@@ -236,10 +281,10 @@ import SwiftUI
   @objc func show() {
     guard !running, recovery.awake else { return }
     recovery.cancel()
+    releaseIfIdle()
     if phaseItem?.title == "Checking saved desktop…" { phaseItem?.title = "Resume paused" }
     stopItem?.isEnabled = false
-    registerShortcut()
-    permission = CGPreflightScreenCaptureAccess()
+    permission = !DesktopConflict.active && CGPreflightScreenCaptureAccess()
     guard let s = NSScreen.panel else {
       message = "Open the built-in display first."
       return
@@ -259,7 +304,7 @@ import SwiftUI
       NotificationCenter.default.addObserver(
         self, selector: #selector(edit), name: NSWindow.willCloseNotification, object: w)
     }
-    if !registered { message = "Shortcut unavailable. Quit conflicting apps and reopen." }
+    canPrepare()
     if !s.supported {
       message = "Trial requires a 2880 × 1864 built-in panel in a full-height mode."
     }
@@ -268,8 +313,13 @@ import SwiftUI
     NSApp.activate(ignoringOtherApps: true)
   }
   func preview() {
+    guard !running, canPrepare(), let s = NSScreen.panel, let area else { return }
+    registerShortcut()
+    guard registered else {
+      message = "Stop shortcut unavailable. Close the conflicting app and try again."
+      return
+    }
     outline?.orderOut(nil)
-    guard let s = NSScreen.panel, let area else { return }
     let box = layout.window(area)
     let p = NSPanel(
       contentRect: box, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
@@ -297,6 +347,10 @@ import SwiftUI
     }
   }
   @objc func edit() {
+    dismissOutline()
+    releaseIfIdle()
+  }
+  private func dismissOutline() {
     outline?.orderOut(nil)
     outline = nil
     approved = nil
@@ -308,11 +362,13 @@ import SwiftUI
     if running || recovery.pending { stop() } else if reviewing && registered { tested = true }
   }
   func grant() {
+    guard canPrepare() else { return }
     permission = CGRequestScreenCaptureAccess()
     if !permission { message = "Allow Screen Recording in System Settings, then reopen this app." }
   }
   func start() {
-    guard ready, !running, let s = NSScreen.panel, s.supported, let approved,
+    guard !running, canPrepare() else { return }
+    guard ready, let s = NSScreen.panel, s.supported, let approved,
       approved == snapshot(),
       let area, s.geometry.region(crop) == area, s.frame == layout.frame,
       CGPreflightScreenCaptureAccess(),
@@ -326,12 +382,22 @@ import SwiftUI
     let request = Request(
       crop: crop, original: approved, panel: s.number, pixels: area, scale: density,
       start: clockNow())
-    edit()
+    // Keep ownership continuously from tested preview through worker launch.
     disarm()
-    guard Restore.saved == nil else { return }
+    guard Restore.saved == nil else {
+      edit()
+      message = "Could not clear the old resume request."
+      return
+    }
+    dismissOutline()
     launch(request)
   }
   private func launch(_ request: Request) {
+    guard registered, canPrepare() else {
+      resuming = nil
+      releaseIfIdle()
+      return
+    }
     do {
       session = try Session(request: request)
       verifiedLayout = nil
@@ -342,6 +408,7 @@ import SwiftUI
       window?.orderOut(nil)
     } catch {
       resuming = nil
+      releaseIfIdle()
       phaseItem?.title = "Trial unavailable"
       stopItem?.isEnabled = false
       message = error.localizedDescription
@@ -354,7 +421,9 @@ import SwiftUI
   }
   func tick() {
     guard let session else {
+      if (reviewing || recovery.pending) && !canPrepare() { return }
       if recovery.pending { attemptRecovery() }
+      releaseIfIdle()
       return
     }
     guard !checking else { return }
@@ -381,13 +450,16 @@ import SwiftUI
       self.session = nil
       checking = false
       running = false
+      releaseIfIdle()
       saveItem?.title = "Save verified profile"
       resuming = nil
       stopItem?.isEnabled = recovery.pending
       if !recovery.pending { phaseItem?.title = "Standby" }
       if !restored {
         message = "Layout differs from before. Check Displays in System Settings."
-      } else if session.stopping || session.process.terminationStatus == 0 {
+      } else if session.interrupted {
+        message = "Desktop connection lost. Original display layout verified."
+      } else if session.requestedStop || session.process.terminationStatus == 0 {
         message = "Stopped. Original display layout verified."
       } else {
         message = failure(session.process.terminationStatus)
@@ -404,9 +476,7 @@ import SwiftUI
         suspending = false
         return
       }
-      if session.verified && !session.stopping
-        && session.process.terminationReason == .uncaughtSignal && restored
-      {
+      if session.shouldRetry(afterRollback: restored) {
         schedule()
         if recovery.pending { return }
       }
@@ -420,6 +490,7 @@ import SwiftUI
     case 30: "Check capture access and panel mode. Layout restored."
     case 31: "The 2× display mode was rejected. Try another density."
     case 32...34: "Video unavailable. Check Screen Recording permission."
+    case 38: DesktopConflict.message
     case 35, 36: "The display arrangement was rejected. Layout restored."
     default: "Trial ended (\(status)). Original display layout verified."
     }

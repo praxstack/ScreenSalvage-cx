@@ -37,6 +37,15 @@ func watch(smoke: Bool) -> Never {
 @MainActor final class Supervisor {
   static let shared = Supervisor()
   let managed = CommandLine.arguments.dropFirst().first == "--cx-managed"
+  private(set) var notice: String?
+  private(set) var unavailable = false
+
+  func reportStartupFailure(_ error: Error) {
+    unavailable = true
+    notice = "Standby only · check CX storage and restart"
+    NSLog("CX recovery unavailable: %@", error.localizedDescription)
+  }
+
   private let child = Process()
   private let channel = Pipe()
   private var activity: NSObjectProtocol?
@@ -59,17 +68,16 @@ func watch(smoke: Bool) -> Never {
       try fm.removeItem(at: stop)
       if let date, abs(date.timeIntervalSinceNow) < 60 { exit(0) }
     }
-    let record = dir.appending(path: "starts.json")
     let blocked = dir.appending(path: "blocked")
-    var budget = LaunchBudget()
-    if fm.fileExists(atPath: record.path) {
-      budget = try JSONDecoder().decode(LaunchBudget.self, from: Data(contentsOf: record))
-    }
-    guard budget.admit(boot: try bootID(), now: clockNow()) else {
+    switch try LaunchHistory.admit(in: dir, boot: bootID(), now: clockNow()) {
+    case .normal: break
+    case .repaired:
+      notice = "Launch history repaired · resume off"
+      NSLog("CX repaired launch history and disabled automatic resume")
+    case .blocked:
       try Data("Too many starts in two minutes".utf8).write(to: blocked, options: .atomic)
       exit(0)
     }
-    try JSONEncoder().encode(budget).write(to: record, options: .atomic)
     try? fm.removeItem(at: blocked)
     signal(SIGPIPE, SIG_IGN)
     child.executableURL = Bundle.main.executableURL

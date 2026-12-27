@@ -1,6 +1,29 @@
 # Verification
 
-## Observed on Apple Silicon
+## 0.3.1 release checks
+
+Run these from the checkout on macOS. The browser check expects Chrome and a resolvable `playwright-core` module. The smoke script uses a disposable LaunchAgent and temporary files. It never targets the installed service.
+
+```sh
+./scripts/check-cx.sh
+./scripts/dmg-cx.sh
+python3 scripts/smoke-cx.py
+node scripts/check-demo.cjs
+```
+
+| Check | Observed result |
+| --- | --- |
+| Native | 10 XCTest and 7 Swift Testing cases passed. Ten offscreen editor fixtures passed. Temporary recovery records rejected mismatched or unsaved profiles. |
+| Coexistence | With ScreenSalvage running, the real controller rejected Preview and Start. No shortcut registered. All three display IDs, modes, origins and the main screen stayed unchanged. The conflict test skips when the other desktop is absent. |
+| Disposable workers | Nine child-process cases covered pipe closure, late Stop, signal, clean exit, video error, deliberate Stop, heartbeat loss and pipe closure before clean or error exits. Failed rollback blocked retries in every case. |
+| Shortcut | A Carbon test double checked collision handling, 100 registration and release cycles, one event handler and a failed release followed by retry. Real cross-app key handoff remains untested on this build. |
+| Startup | The isolated service restarted after a kill and a freeze, stopped on the fourth start and stayed down after a clean quit. Damaged history was archived, recovery disarmed and repeated corruption still hit the restart limit. Separate file fixtures covered unreadable state and cooldown. |
+| Demo | Chrome at 320, 390, 768 and 1440 pixels passed arrow movement, keyboard and pointer resizing, accessibility tree descriptions, live region updates, preset reset and overflow checks. VoiceOver audio was not tested. |
+| DMG | Verified the image and both ad hoc signed arm64 apps at 0.3.1 build 4 on a read-only mount. Executables, login script and instructions matched the build. |
+
+These checks ran alongside another desktop. No new projection, hardware sleep, reboot or login was triggered. Earlier hardware results below describe separate builds and diagnostic tools.
+
+## Earlier observations on Apple Silicon
 
 macOS 27.3.1, Xcode 27.3, Swift 6.4.4. A 2880 × 1864 built-in panel was scaled to 1920 × 1243 points with a 3840 × 2486 backing surface. An existing 1080p extended display stayed connected. The first app trial exposed a placement problem. Subsequent live display tests used a separate, temporary diagnostic with no capture code.
 

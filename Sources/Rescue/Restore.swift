@@ -63,8 +63,7 @@ struct Restore: Codable, Equatable {
   @MainActor func request(profiles: [Profile]) -> Request? {
     let user = Self.console
     guard Self.onConsole(user), !Self.locked(user),
-      NSRunningApplication.runningApplications(withBundleIdentifier: "local.screensalvage.app")
-        .isEmpty,
+      !DesktopConflict.active,
       let s = NSScreen.panel, s.supported, hasDisplayAPI(),
       [1.0, 1.25, 1.5].contains(profile.density),
       s.geometry.region(profile.crop) == pixels,

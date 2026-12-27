@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.1 · 2026-12-27
+
+- Block preview, trial and automatic resume when another ScreenSalvage desktop is detected.
+- Preserve damaged startup history for diagnosis, disable resume and enforce the restart limit with a second copy.
+- Distinguish a broken worker connection from Stop. Check rollback before retrying an explicitly saved desktop.
+- Release the emergency shortcut on return to idle and reacquire it for protected operations.
+- Expose the crop position and dimensions to assistive technology. Manual edits clear preset selection. Option or Alt with the arrow keys resizes the rectangle.
+
+Verify and save your layout again after updating. This build remains an ad hoc signed, unnotarized preview.
+
 ## 0.3.0 · 2026-12-26
 
 - Added optional per-user login standby, crash recovery, a separate freeze watchdog and a three-start budget per two minutes.

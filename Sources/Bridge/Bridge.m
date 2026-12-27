@@ -17,20 +17,34 @@ bool hasDisplayAPI(void) {
     return true;
 }
 static void (*onStop)(void);
+static EventHotKeyRef stopKey;
+static EventHandlerRef stopHandler;
 static OSStatus keyHandler(EventHandlerCallRef next, EventRef e, void *ctx) {
     EventHotKeyID ident = {0};
     if (GetEventParameter(e,kEventParamDirectObject,typeEventHotKeyID,NULL,sizeof(ident),NULL,&ident) ||
         ident.signature != 'SSCX' || ident.id != 1) return eventNotHandledErr;
+    if (!onStop || !stopKey) return eventNotHandledErr;
     onStop();
     return noErr;
 }
 bool registerStop(void (*callback)(void)) {
     EventTypeSpec type = {kEventClassKeyboard,kEventHotKeyPressed};
-    EventHotKeyRef ref;
+    if (!stopHandler && InstallApplicationEventHandler(keyHandler,1,&type,NULL,&stopHandler))
+        return false;
+    if (!stopKey && RegisterEventHotKey(kVK_ANSI_S,controlKey|optionKey|cmdKey,
+            ((EventHotKeyID){'SSCX',1}),GetApplicationEventTarget(),0,&stopKey) != noErr) {
+        stopKey = NULL;
+        return false;
+    }
     onStop = callback;
-    if (InstallApplicationEventHandler(keyHandler,1,&type,NULL,NULL)) return false;
-    return RegisterEventHotKey(kVK_ANSI_S,controlKey|optionKey|cmdKey,(EventHotKeyID){'SSCX',1},
-                               GetApplicationEventTarget(),0,&ref) == noErr;
+    return true;
+}
+bool unregisterStop(void) {
+    onStop = NULL;
+    if (!stopKey) return true;
+    if (UnregisterEventHotKey(stopKey) != noErr) return false;
+    stopKey = NULL;
+    return true;
 }
 
 #import <libproc.h>
