@@ -80,7 +80,8 @@ struct Restore: Codable, Equatable {
   @MainActor func checkRecovery() throws -> Never {
     let folder = Restore.file.deletingLastPathComponent()
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
-    guard let display = NSScreen.panel, let before = snapshot(),
+    // Any screen will do for these records, so a Mac without a built-in panel (CI) can run this.
+    guard let display = NSScreen.panel ?? NSScreen.main, let before = snapshot(),
       let pixels = display.geometry.region(Crop())
     else { exit(54) }
     let request = Request(
