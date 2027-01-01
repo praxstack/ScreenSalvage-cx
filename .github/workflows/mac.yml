@@ -40,3 +40,16 @@ jobs:
             dist/ScreenSalvage-CX.dmg
             dist/SHA256SUMS
           if-no-files-found: error
+
+  demo:
+    name: Check the crop demo page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Drive the page in Chrome
+        run: |
+          npm install --no-save --ignore-scripts playwright-core@1.66.1
+          node scripts/check-demo.cjs
