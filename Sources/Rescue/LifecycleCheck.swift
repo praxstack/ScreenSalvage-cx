@@ -18,7 +18,11 @@
     case "signal": raise(SIGKILL)
     case "cleanAfterEOF", "errorAfterEOF":
       close(1)
-      usleep(75000)
+      // Time the exit from when the controller starts cleanup and closes our input.
+      // Starting at our own EOF let a slow Mac pass the controller's 120 ms limit.
+      var peer = pollfd(fd: 0, events: Int16(POLLIN), revents: 0)
+      while read(0, &first, 1) != 0 { _ = poll(&peer, 1, 1000) }
+      usleep(20000)
       exit(mode == "cleanAfterEOF" ? 0 : 34)
     case "clean": exit(0)
     case "error": exit(34)
