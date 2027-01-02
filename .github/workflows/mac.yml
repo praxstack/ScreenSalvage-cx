@@ -1,0 +1,55 @@
+# Builds and tests on GitHub's own Macs, so no personal Mac is needed.
+# A downloadable DMG is attached to every run. It is not a public release.
+name: Mac build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mac-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: xcode-27 # macOS 27, Apple silicon
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Show the Mac and Swift versions
+        run: sw_vers && swift --version
+      - name: Checks that don't switch the display
+        run: ./scripts/check-cx.sh
+      - name: Build the DMG
+        run: ./scripts/dmg-cx.sh
+      - name: Restart and recovery checks
+        run: python3 scripts/smoke-cx.py
+      - name: Keep the DMG
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: ScreenSalvage-CX
+          path: |
+            dist/ScreenSalvage-CX.dmg
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  demo:
+    name: Check the crop demo page
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Drive the page in Chrome
+        run: |
+          npm install --no-save --ignore-scripts playwright-core@1.66.1
+          node scripts/check-demo.cjs

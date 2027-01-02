@@ -40,6 +40,10 @@ The real pointer moves to the virtual display. If it slips onto the physical pan
 
 The controller holds the emergency shortcut during preview, a trial or an awake recovery attempt. A separate, short-lived process owns the virtual display. They exchange heartbeats, each enforcing the 30-second deadline until Keep. Either process failing should end the trial. The controller compares display origins, modes and primary ID after exit. If you see a mismatch, check System Settings → Displays. The Stop utility quits ScreenSalvage CX only. It does not reset unrelated system settings.
 
+## Build without your own Mac
+
+Every pull request and every push to `main` is built and tested on GitHub's Macs by [`mac.yml`](.github/workflows/mac.yml). The finished DMG is attached to the run under **Actions → Mac build → Artifacts**. You can also start a run by hand there. Checks that need the damaged panel still need the real laptop.
+
 ## Build locally
 
 Use Apple Silicon, macOS 15 or later and an Xcode toolchain with Swift 6.2 or later. No package downloads, developer account or paid signing required.
